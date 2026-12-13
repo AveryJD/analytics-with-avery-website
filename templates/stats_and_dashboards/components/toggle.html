@@ -1,0 +1,13 @@
+{# A choice between two options drawn as dots (radio buttons): the picked option has a filled dot.
+   Use it with {% from "stats_and_dashboards/components/toggle.html" import stats_toggle %}
+   name: the form field; options: (value, text) pairs; field_id / hidden: set when a script shows or hides the whole filter #}
+{% macro stats_toggle(name, label, options, checked, field_id=None, hidden=False, stack=False) %}
+<div{% if field_id %} id="{{ field_id }}"{% endif %}{% if hidden %} hidden{% endif %}>
+  <span class="stats-filter-label" id="{{ name }}-toggle-label">{{ label }}</span>
+  <div class="stats-toggle{% if stack %} stats-toggle--stack{% endif %}" role="radiogroup" aria-labelledby="{{ name }}-toggle-label">
+    {% for value, text in options %}
+    <label class="stats-toggle-option"><input type="radio" name="{{ name }}" value="{{ value }}"{% if value == checked %} checked{% endif %}><span class="stats-toggle-dot" aria-hidden="true"></span><span>{{ text }}</span></label>
+    {% endfor %}
+  </div>
+</div>
+{% endmacro %}

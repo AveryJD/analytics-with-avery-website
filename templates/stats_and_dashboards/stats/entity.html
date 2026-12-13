@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+
+{% block css_late %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/stats_and_dashboards/stats_and_dashboards.css') }}">
+{% endblock %}
+
+{% set noun = {'player': 'skater', 'goalie': 'goalie', 'team': 'team'}[kind] %}
+{% block title %}{{ name }} Stats | Analytics With Avery{% endblock %}
+{% block meta_description %}{{ name }}'s NHL stats season by season{% if kind == 'team' %}, with each season's roster{% endif %}.{% endblock %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tabulator-tables@6.3.0/dist/css/tabulator.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/tabulator-tables@6.3.0/dist/js/tabulator.min.js"></script>
+  <script defer src="{{ url_for('static', filename='js/stats_and_dashboards/common.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='js/stats_and_dashboards/stats/entity.js') }}"></script>
+{% endblock %}
+
+{% block content %}
+  <h1>{{ name }}</h1>
+
+  <div class="panel stats-panel" id="stats-player" data-kind="{{ kind }}" data-entity-id="{{ entity_id }}">
+    {% if bio %}
+    <h2>Bio</h2>
+    <dl class="stats-bio">
+      {% for label, value in bio %}
+      <div class="stats-bio-item{% if value is not string %} stats-bio-wide{% endif %}">
+        <dt>{{ label }}</dt>
+        <dd>{% if value is string %}{{ value }}{% else %}<ul class="stats-bio-awards">{% for award, times in value %}<li>{{ award }} ×{{ times }}</li>{% endfor %}</ul>{% endif %}</dd>
+      </div>
+      {% endfor %}
+    </dl>
+    {% endif %}
+
+    {% if kind == 'team' %}
+    <div class="stats-heading-row"><h2>Team Standings</h2><span id="standings-tools" hidden></span></div>
+    <form class="stats-filters stats-panels" id="standings-panels" onsubmit="return false"></form>
+    <div class="stats-table stats-entity-table" id="team-standings-table"></div>
+    {% endif %}
+
+    <h2>{{ 'Team Stats' if kind == 'team' else 'All Seasons' }}</h2>
+    <form class="stats-filters" id="player-filters" onsubmit="return false">
+      {% if stat_types | length > 1 %}
+      <div class="stats-segmented" id="player-stat-type" role="radiogroup" aria-label="Stat Type">
+        {% for value, label in stat_types.items() %}<label class="stats-segment"><input type="radio" name="stat_type" value="{{ value }}"{% if loop.first %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}
+      </div>
+      {% endif %}
+      <div id="player-situation-field">
+        <label for="player-situation">Situation</label>
+        <select id="player-situation" name="situation">
+          {% for value, label in situations.items() if not (kind == 'goalie' and value == '5v4') %}<option value="{{ value }}"{% if value == 'all' %} selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+
+      <div id="player-rate-field">
+        <label for="player-rate">Rate</label>
+        <select id="player-rate" name="rate">
+          {% for value, label in rates.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+
+      {% if kind != 'team' %}
+      <div>
+        <span class="stats-filter-label" id="aggregate-toggle-label">Aggregate</span>
+        <div class="stats-toggle" role="group" aria-labelledby="aggregate-toggle-label">
+          <label class="stats-toggle-option"><input type="checkbox" name="aggregate_teams" checked><span class="stats-toggle-dot" aria-hidden="true"></span><span>Teams</span></label>
+        </div>
+      </div>
+      {% endif %}
+      <span id="player-tools" hidden></span>
+    </form>
+    <form class="stats-filters stats-panels" id="player-panels" onsubmit="return false"></form>
+
+    <div class="stats-table stats-entity-table" id="player-season-table"></div>
+
+    {% if kind == 'team' %}
+    <h2>Player Stats</h2>
+    <form class="stats-filters" id="roster-filters" onsubmit="return false">
+      <div class="stats-segmented" id="roster-stat-type" role="radiogroup" aria-label="Stat Type">
+        <label class="stats-segment"><input type="radio" name="roster_stat_type" value="individual" checked><span>Individual</span></label>
+        <label class="stats-segment"><input type="radio" name="roster_stat_type" value="on_ice"><span>On-Ice</span></label>
+        <label class="stats-segment"><input type="radio" name="roster_stat_type" value="war"><span>GAR/WAR</span></label>
+      </div>
+      <div>
+        <label for="roster-season">Season</label>
+        <select id="roster-season" name="season">
+          {% for season in seasons %}<option value="{{ season }}">{{ season }}</option>{% endfor %}
+        </select>
+      </div>
+
+      <div id="roster-situation-field">
+        <label for="roster-situation">Situation</label>
+        <select id="roster-situation" name="situation">
+          {% for value, label in situations.items() if not (kind == 'goalie' and value == '5v4') %}<option value="{{ value }}"{% if value == 'all' %} selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <label for="roster-rate">Rate</label>
+        <select id="roster-rate" name="rate">
+          {% for value, label in rates.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+    </form>
+
+    {% for key, title in (('forwards', 'Forwards'), ('defensemen', 'Defensemen'), ('goalies', 'Goalies')) %}
+    <div class="stats-heading-row"><h3>{{ title }}</h3><span id="roster-{{ key }}-tools" hidden></span></div>
+    <form class="stats-filters stats-panels" id="roster-{{ key }}-panels" onsubmit="return false"></form>
+    <div class="stats-table stats-entity-table" id="roster-{{ key }}-table"></div>
+    {% endfor %}
+    {% endif %}
+  </div>
+
+  <script type="application/json" id="stats-team-names">{{ team_names | tojson }}</script>
+
+  <div class="content-button back-link-button">
+    <a href="{{ page.back_url }}">{{ page.back_label }}</a>
+  </div>
+{% endblock %}

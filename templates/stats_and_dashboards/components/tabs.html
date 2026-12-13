@@ -1,0 +1,20 @@
+{# The row of links across the top of the stats tables and the dashboards (the button between them is mode_link.html). On the stats pages set
+   tab_active to the current tab (skaters, goalies, lines or teams); on the dashboards pages set dash_tab to the current dashboard
+   ('xy', 'event-map', 'season-trends' or 'compare') and tab_active to the kind (it is where the Stats link goes). #}
+{% set on_dashboards = dash_tab is defined %}
+<div class="stats-tabs" role="navigation" aria-label="Sections">
+  {% if on_dashboards %}
+    {# On the dashboards the tabs are the kinds, as on the stats pages: links on the scatter plot, and otherwise labels for the (hidden) kind
+       buttons of the page's filters, which they tick #}
+    {% for slug, label in [('skaters', 'Skaters'), ('goalies', 'Goalies'), ('lines', 'Lines'), ('teams', 'Teams')] %}
+      {% if dash_tab == 'xy' %}<a href="/dashboards/xy/{{ slug }}"{% if tab_active == slug %} class="active" aria-current="page"{% endif %}>{{ label }}</a>
+      {% elif slug in (tab_kinds or ['skaters', 'goalies', 'lines', 'teams']) %}<label for="kind-{{ slug }}" data-kind="{{ slug }}">{{ label }}</label>
+      {# a kind this dashboard has no data for (Season Trends has no lines) is a link to the scatter plot for it #}
+      {% else %}<a href="/dashboards/xy/{{ slug }}">{{ label }}</a>{% endif %}
+    {% endfor %}
+  {% else %}
+    {% for slug, label in [('skaters', 'Skaters'), ('goalies', 'Goalies'), ('lines', 'Lines'), ('teams', 'Teams')] %}
+      <a href="/stats/{{ slug }}"{% if tab_active == slug %} class="active" aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  {% endif %}
+</div>

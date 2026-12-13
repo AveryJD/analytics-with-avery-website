@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+
+{% block css_late %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/stats_and_dashboards/stats_and_dashboards.css') }}">
+{% endblock %}
+
+{% block title %}{{ page.heading }} | Analytics With Avery{% endblock %}
+{% block meta_description %}{{ page.description }}{% endblock %}
+
+{% block extra_head %}
+  <script defer src="{{ url_for('static', filename='js/stats_and_dashboards/common.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='js/stats_and_dashboards/dashboards/scatter.js') }}"></script>
+{% endblock %}
+
+{% block content %}
+  {% from "stats_and_dashboards/components/toggle.html" import stats_toggle %}
+  <h1>NHL Dashboards</h1>
+
+  {% set tab_active = kind %}{% set dash_tab = 'xy' %}
+  {% include "stats_and_dashboards/components/mode_link.html" %}
+  <div class="panel stats-panel">
+    <form class="stats-filters stats-controls" id="dash-filters" onsubmit="return false">
+      <div class="stats-topbar">
+        <div class="stats-topgroup">
+          <span class="stats-group-title">Category</span>
+          {% include "stats_and_dashboards/components/tabs.html" %}
+        </div>
+        <div class="stats-topgroup">
+          <span class="stats-group-title">Dashboard</span>
+          {% include "stats_and_dashboards/components/dashboard_switch.html" %}
+        </div>
+      </div>
+
+
+      <button type="button" class="stats-filters-toggle" id="dash-filters-toggle" aria-expanded="false" aria-controls="dash-filter-rows">Filters</button>
+
+      <div class="stats-filter-rows" id="dash-filter-rows">
+        <div class="stats-searchbar">
+          <div class="stats-search">
+            <input type="search" id="dash-search" name="q" autocomplete="off" aria-label="Highlight {{ 'Team' if kind == 'teams' else 'Line' if kind == 'lines' else 'Player' }}" placeholder="Highlight {{ 'Team' if kind == 'teams' else 'Line' if kind == 'lines' else 'Player' }}">
+          </div>
+          {% if page.show_line_type %}<div id="dash-line-type-field">
+            <label for="dash-line-type">Line Type</label>
+            <select id="dash-line-type" name="line_type">
+              {% for value, label in [('F', '5v5 Forward Lines'), ('D', '5v5 Defense Pairs'), ('PP', '5v4 Power Play Units'), ('PK', '4v5 Penalty Kill Units')] %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+            </select>
+          </div>{% endif %}
+          <button type="button" class="stats-more-toggle" id="dash-more-toggle" aria-expanded="false" aria-controls="dash-more-filters">Data Settings</button>
+          <button type="button" class="stats-reset-button" id="dash-reset-button">Reset Settings</button>
+        </div>
+        <p class="stats-status" id="dash-status" role="status" aria-live="polite"></p>
+
+        <div class="stats-more" id="dash-more-filters">
+        <div class="stats-filter-row" role="group" aria-label="Who and when">
+          <div>
+            <label for="dash-season">From Season</label>
+            <select id="dash-season" name="season">
+              {% for s in seasons %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
+            </select>
+          </div>
+
+          <div>
+            <label for="dash-season-end">To Season</label>
+            <select id="dash-season-end" name="season_end">
+              {% for s in seasons %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
+            </select>
+          </div>
+
+          {% if not page.locked_situation %}<div id="dash-situation-field">
+            <label for="dash-situation">Situation</label>
+            <select id="dash-situation" name="situation">
+              {% for value, label in situations.items() if not (kind == 'goalies' and value == '5v4') %}<option value="{{ value }}"{% if value == (page.locked_situation or page.default_situation) %} selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+          </div>{% endif %}
+          <input type="hidden" id="dash-team-scope" name="team_scope" value="all">
+
+          {% if page.show_position %}<div>
+            <label for="dash-position">Position</label>
+            <select id="dash-position" name="position">
+              {% for value, label in positions.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+            </select>
+          </div>{% endif %}
+
+          {% if not page.hide_rate %}<div>
+            <label for="dash-rate">Rate</label>
+            <select id="dash-rate" name="rate">
+              {% for value, label in rates.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+            </select>
+          </div>{% endif %}
+        
+          <div id="dash-aggregate-field" class="stats-aggregate">
+            <span class="stats-filter-label" id="dash-aggregate-label">Aggregate</span>
+            <div class="stats-toggle" role="group" aria-labelledby="dash-aggregate-label">
+              <label class="stats-toggle-option"><input type="checkbox" name="aggregate_seasons" checked><span class="stats-toggle-dot" aria-hidden="true"></span><span>Aggregate Seasons</span></label>
+            </div>
+          </div>
+        </div>
+        <div class="stats-filter-row" role="group" aria-label="Minimum">
+          {% if kind == 'lines' %}<div class="stats-filters-wide" id="dash-min-field">
+            <label class="stats-filter-label" for="dash-min-value">Minimum Time on Ice</label>
+            <div class="stats-min-row">
+              <input type="hidden" name="min_by" value="toi">
+              <input type="number" id="dash-min-value" name="min_value" min="1" value="{{ page.default_min_value }}" inputmode="numeric">
+              <span class="stats-min-unit">Minutes</span>
+            </div>
+          </div>{% elif kind != 'teams' %}<div class="stats-filters-wide" id="dash-min-field">
+            <span class="stats-filter-label" id="dash-min-by-label">Minimum</span>
+            <div class="stats-min-row">
+              <div class="stats-toggle" role="radiogroup" aria-labelledby="dash-min-by-label">
+                <label class="stats-toggle-option"><input type="radio" name="min_by" value="gp"{% if page.default_min_by == 'gp' %} checked{% endif %}><span class="stats-toggle-dot" aria-hidden="true"></span><span>Games Played</span></label>
+                <label class="stats-toggle-option"><input type="radio" name="min_by" value="toi"{% if page.default_min_by == 'toi' %} checked{% endif %}><span class="stats-toggle-dot" aria-hidden="true"></span><span>Time on Ice</span></label>
+              </div>
+              <input type="number" id="dash-min-value" name="min_value" min="1" value="{{ page.default_min_value }}" inputmode="numeric" aria-label="Minimum">
+              <span class="stats-min-unit" aria-hidden="true"></span>
+            </div>
+          </div>{% else %}<input type="hidden" name="min_by" value="toi"><input type="hidden" name="min_value" value="1">{% endif %}
+        </div>
+        </div>
+        <div class="stats-panels" id="dash-panels"></div>
+        {% if kind in ('skaters', 'goalies') %}<label class="stats-toggle-option" id="dash-aggregate-teams"><input type="checkbox" name="aggregate_teams" checked><span class="stats-toggle-dot" aria-hidden="true"></span><span>Aggregate Teams</span></label>{% endif %}
+      </div>
+    </form>
+
+    <div class="dash-plot" id="dash-plot"
+         data-kind="{{ kind }}" data-noun="{{ page.noun }}" data-apis='{{ page.api | tojson }}'
+         data-default-x="{{ page.default_x }}" data-default-y="{{ page.default_y }}">
+      <select id="dash-y" name="y" form="dash-filters" class="dash-axis-select dash-axis-select--y" aria-label="Y axis stat"></select>
+      <select id="dash-x" name="x" form="dash-filters" class="dash-axis-select dash-axis-select--x" aria-label="X axis stat"></select>
+    </div>
+  </div>
+
+  <script type="application/json" id="dash-config">{{ {'scopes': scopes_by_season, 'team_names': team_names, 'stat_type_labels': stat_type_labels} | tojson }}</script>
+
+  <div class="content-button back-link-button">
+    <a href="/projects">Back to All Projects</a>
+  </div>
+{% endblock %}

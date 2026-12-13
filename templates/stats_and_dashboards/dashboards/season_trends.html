@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block css_late %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/stats_and_dashboards/stats_and_dashboards.css') }}">
+{% endblock %}
+
+{% block title %}NHL Season Trends | Analytics With Avery{% endblock %}
+{% block meta_description %}{{ description }}{% endblock %}
+
+{% block extra_head %}
+  <script defer src="{{ url_for('static', filename='js/stats_and_dashboards/common.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='js/stats_and_dashboards/dashboards/season_trends.js') }}"></script>
+{% endblock %}
+
+{% block content %}
+  {% from "stats_and_dashboards/components/toggle.html" import stats_toggle %}
+  <h1>NHL Dashboards</h1>
+
+  {% set tab_active = 'skaters' %}{% set tab_kinds = ['skaters', 'goalies', 'teams'] %}{% set dash_tab = 'season-trends' %}
+  {% include "stats_and_dashboards/components/mode_link.html" %}
+  <div class="panel stats-panel">
+    <form class="stats-filters stats-controls" id="trend-filters" onsubmit="return false">
+      <div class="stats-topbar">
+        <div class="stats-topgroup">
+          <span class="stats-group-title">Category</span>
+          {% include "stats_and_dashboards/components/tabs.html" %}
+        </div>
+        <div class="stats-topgroup">
+          <span class="stats-group-title">Dashboard</span>
+          {% include "stats_and_dashboards/components/dashboard_switch.html" %}
+        </div>
+      </div>
+      <span hidden>{% for slug, label in [('skaters', 'Skaters'), ('goalies', 'Goalies'), ('teams', 'Teams')] %}<input type="radio" id="kind-{{ slug }}" name="kind" value="{{ slug }}"{% if loop.first %} checked{% endif %}>{% endfor %}</span>
+
+      <button type="button" class="stats-filters-toggle" id="trend-filters-toggle" aria-expanded="false" aria-controls="trend-filter-rows">Filters</button>
+
+      <div class="stats-filter-rows" id="trend-filter-rows">
+        <div class="stats-searchbar trend-searchbar" id="trend-searchbar">
+          <div class="stats-search trend-add" id="trend-add-field">
+            <label for="trend-add" id="trend-add-label" class="stats-visually-hidden">Add a Player</label>
+            <div class="trend-add-box"><input type="search" id="trend-add" autocomplete="off" placeholder="Add a Player"></div>
+          </div>
+          <div class="trend-teams" id="trend-teams-field" hidden>
+            <span class="stats-filter-label stats-visually-hidden" id="trend-teams-label">Choose Teams</span>
+            <details class="trend-teams-box" id="trend-teams-box">
+              <summary id="trend-teams-summary" aria-labelledby="trend-teams-label">Teams</summary>
+              <div class="trend-teams-list" id="trend-teams-list"></div>
+            </details>
+          </div>
+          <div class="trend-actions">
+            <button type="button" class="stats-more-toggle" id="trend-more-toggle" aria-expanded="false" aria-controls="trend-more-filters">Data Settings</button>
+            <button type="button" class="stats-reset-button" id="trend-reset-button">Reset Settings</button>
+          </div>
+          <div class="trend-chips" id="trend-chips" aria-label="Who the chart follows"></div>
+        </div>
+        <p class="stats-status" id="trend-status" role="status" aria-live="polite"></p>
+
+        <div class="stats-more" id="trend-more-filters">
+        <div class="stats-filter-row" role="group" aria-label="Data settings">
+          <div>
+            <label for="trend-season">Season</label>
+            <select id="trend-season" name="season">
+              {% for s in seasons %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
+            </select>
+          </div>
+
+          <div id="trend-situation-field">
+            <label for="trend-situation">Situation</label>
+            <select id="trend-situation" name="situation">
+              <option value="all">All Situations</option>
+              <option value="5v5">Even Strength (5v5)</option>
+              <option value="5v4">Power Play (5v4)</option>
+              <option value="4v5">Penalty Kill (4v5)</option>
+            </select>
+          </div>
+
+          <div id="trend-rate-field">
+            <label for="trend-rate">Rate</label>
+            <select id="trend-rate" name="rate">
+              {% for value, label in rates.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+            </select>
+          </div>
+
+          {{ stats_toggle('mode', 'Values', [('running', 'Season to Date'), ('each', 'Each Game'), ('group', 'Group of Games')], 'running', field_id='trend-mode-field') }}
+
+          <div id="trend-group-size-field" hidden>
+            <label for="trend-group-size">Games per Group</label>
+            <input type="number" id="trend-group-size" name="group_size" min="2" max="82" step="1" value="5" inputmode="numeric">
+          </div>
+        </div>
+        </div>
+      </div>
+
+    </form>
+
+    <div class="trend-plot" id="trend-plot">
+      <select id="trend-stat" name="stat" form="trend-filters" class="dash-axis-select dash-axis-select--y" aria-label="Stat to chart"></select>
+      <svg class="trend-svg" id="trend-svg" role="img" aria-label="Line chart of the chosen stat through the season"></svg>
+      <div class="dash-tip" id="trend-tip" hidden></div>
+      <p class="dash-empty" id="trend-empty" hidden></p>
+    </div>
+    <p class="dash-hint" id="trend-note"></p>
+  </div>
+
+  <script type="application/json" id="trend-config">{{ {'team_names': team_names, 'groups': team_groups, 'colors': team_colors} | tojson }}</script>
+
+  <div class="content-button back-link-button">
+    <a href="/projects">Back to All Projects</a>
+  </div>
+{% endblock %}

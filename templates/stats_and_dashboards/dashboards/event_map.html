@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block css_late %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/stats_and_dashboards/stats_and_dashboards.css') }}">
+{% endblock %}
+
+{% block title %}NHL Event Map | Analytics With Avery{% endblock %}
+{% block meta_description %}{{ description }}{% endblock %}
+
+{% block extra_head %}
+  <script defer src="{{ url_for('static', filename='js/stats_and_dashboards/common.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='js/stats_and_dashboards/dashboards/event_map.js') }}"></script>
+{% endblock %}
+
+{% block content %}
+  {% from "stats_and_dashboards/components/toggle.html" import stats_toggle %}
+  <h1>NHL Dashboards</h1>
+
+  {% set tab_active = 'skaters' %}{% set dash_tab = 'event-map' %}
+  {% include "stats_and_dashboards/components/mode_link.html" %}
+  <div class="panel stats-panel shot-panel">
+   <div class="shot-layout">
+    <form class="stats-filters stats-controls" id="shot-filters" onsubmit="return false">
+      <div class="stats-topbar">
+        <div class="stats-topgroup">
+          <span class="stats-group-title">Category</span>
+          {% include "stats_and_dashboards/components/tabs.html" %}
+        </div>
+        <div class="stats-topgroup">
+          <span class="stats-group-title">Dashboard</span>
+          {% include "stats_and_dashboards/components/dashboard_switch.html" %}
+        </div>
+      </div>
+      <span hidden>{% for slug, label in [('skaters', 'Skaters'), ('goalies', 'Goalies'), ('lines', 'Lines'), ('teams', 'Teams')] %}<input type="radio" id="kind-{{ slug }}" name="kind" value="{{ slug }}"{% if loop.first %} checked{% endif %}>{% endfor %}</span>
+
+      <button type="button" class="stats-filters-toggle" id="shot-filters-toggle" aria-expanded="false" aria-controls="shot-filter-rows">Filters</button>
+
+      <div class="stats-filter-rows" id="shot-filter-rows">
+        <div class="stats-searchbar">
+          <div id="shot-event-field">
+            <label for="shot-event">Event</label>
+            <select id="shot-event" name="event">
+              {% for key, label in events %}<option value="{{ key }}"{% if loop.first %} selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+          </div>
+          <div id="shot-line-type-field" hidden>
+            <label for="shot-line-type">Line Type</label>
+            <select id="shot-line-type" name="line_type">
+              {% for value, label in [('F', '5v5 Forward Lines'), ('D', '5v5 Defense Pairs'), ('PP', '5v4 Power Play Units'), ('PK', '4v5 Penalty Kill Units')] %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+            </select>
+          </div>
+          <div id="shot-team-field">
+            <label for="shot-team" id="shot-team-label">Team</label>
+            <select id="shot-team" name="team"></select>
+          </div>
+          <div id="shot-entity-field" class="shot-entity">
+            <label for="shot-entity" id="shot-entity-label">Skater</label>
+            <select id="shot-entity" name="entity"></select>
+          </div>
+          <button type="button" class="stats-more-toggle" data-more-page id="shot-more-toggle" aria-expanded="false" aria-controls="shot-more-filters">Data Settings</button>
+          <button type="button" class="stats-reset-button" id="shot-reset-button" data-reset-page>Reset Settings</button>
+        </div>
+        <p class="stats-status" id="shot-status" role="status" aria-live="polite"></p>
+
+        <div class="stats-more" id="shot-more-filters">
+      <div class="stats-filter-row" role="group" aria-label="Data settings">
+        <div>
+          <label for="shot-season">From Season</label>
+          <select id="shot-season" name="season">
+            {% for s in seasons %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
+          </select>
+        </div>
+
+        <div>
+          <label for="shot-season-end">To Season</label>
+          <select id="shot-season-end" name="season_end">
+            {% for s in seasons %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
+          </select>
+        </div>
+
+        <div id="shot-situation-field">
+          <label for="shot-situation">Situation</label>
+          <select id="shot-situation" name="situation">
+            {% for value, label in situations.items() %}<option value="{{ value }}"{% if value == 'all' %} selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select>
+        </div>
+
+        {{ stats_toggle('view', 'View', [('dots', 'Dots'), ('heat', 'Heatmap')], 'dots', field_id='shot-view-field') }}
+
+        </div>
+        </div>
+      </div>
+
+      <div class="shot-results" role="group" aria-label="Shots to show">
+        <span class="stats-filter-label">Show</span>
+        <div class="stats-toggle shot-result-toggles" id="shot-result-toggles"></div>
+      </div>
+
+      {{ stats_toggle('side', 'Shots', [('for', 'For'), ('against', 'Against')], 'for', field_id='shot-side-field', hidden=True) }}
+
+
+    </form>
+
+    <div class="shot-stage">
+      <p class="shot-empty-note" id="shot-empty" role="status" hidden></p>
+      <div class="shot-plot" id="shot-plot">
+        <svg class="shot-rink" id="shot-rink" viewBox="-102 -44 204 98" preserveAspectRatio="xMidYMid meet" role="img" aria-label="A hockey rink, attacking to the right"></svg>
+        <canvas class="shot-canvas" id="shot-canvas"></canvas>
+        <div class="dash-tip" id="shot-tip" hidden></div>
+      </div>
+      <div class="shot-legend" id="shot-legend" hidden><span>Fewer</span><span class="shot-legend-bar" aria-hidden="true"></span><span>More</span></div>
+      <p class="dash-hint" id="shot-note">Everything is shown as if the team were attacking to the right. Blocked shots are placed where they were blocked.</p>
+    </div>
+   </div>
+  </div>
+
+  <script type="application/json" id="shot-config">{{ {'scopes': scopes_by_season, 'team_names': team_names} | tojson }}</script>
+
+  <div class="content-button back-link-button">
+    <a href="/projects">Back to All Projects</a>
+  </div>
+{% endblock %}

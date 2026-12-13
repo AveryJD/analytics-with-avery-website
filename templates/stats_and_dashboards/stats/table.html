@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+
+{% block css_late %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/stats_and_dashboards/stats_and_dashboards.css') }}">
+{% endblock %}
+
+{% block title %}{{ page.heading }} | Analytics With Avery{% endblock %}
+{% block meta_description %}{{ page.description }}{% endblock %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tabulator-tables@6.3.0/dist/css/tabulator.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/tabulator-tables@6.3.0/dist/js/tabulator.min.js"></script>
+  <script defer src="{{ url_for('static', filename='js/stats_and_dashboards/common.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='js/stats_and_dashboards/stats/table.js') }}"></script>
+{% endblock %}
+
+{% block content %}
+  {% from "stats_and_dashboards/components/toggle.html" import stats_toggle %}
+  {% from "stats_and_dashboards/components/team_views.html" import team_views %}
+  <h1>NHL Stats</h1>
+
+  {% set tab_active = kind %}
+  {% include "stats_and_dashboards/components/mode_link.html" %}
+  <div class="panel stats-panel">
+    <form class="stats-filters stats-controls" id="stats-filters" onsubmit="return false">
+      <div class="stats-topbar">
+        <div class="stats-topgroup">
+          <span class="stats-group-title">Category</span>
+          {% include "stats_and_dashboards/components/tabs.html" %}
+        </div>
+        {% if page.show_stat_type %}<div class="stats-topgroup stats-topgroup--end">
+          <span class="stats-group-title" id="stats-stat-type-title">Stat Type</span>
+          <div class="stats-segmented" role="radiogroup" aria-labelledby="stats-stat-type-title">
+            {% for value, label in stat_types.items() %}<label class="stats-segment"><input type="radio" name="stat_type" value="{{ value }}"{% if loop.first %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}
+          </div>
+        </div>{% endif %}
+        {% if page.show_team_views %}<div class="stats-topgroup stats-topgroup--end">
+          <span class="stats-group-title">Stat Type</span>
+          {{ team_views('stats') }}
+        </div>{% endif %}
+        {% if page.show_line_type %}<div class="stats-topgroup stats-topgroup--end">
+          <span class="stats-group-title" id="stats-line-type-title">Line Type</span>
+          <div class="stats-segmented" role="radiogroup" aria-labelledby="stats-line-type-title">
+            {% for value, label in [('F', '5v5 Forward Lines'), ('D', '5v5 Defense Pairs'), ('PP', '5v4 Units'), ('PK', '4v5 Units')] %}<label class="stats-segment"><input type="radio" name="line_type" value="{{ value }}"{% if loop.first %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}
+          </div>
+        </div>{% endif %}
+      </div>
+
+      <button type="button" class="stats-filters-toggle" id="stats-filters-toggle" aria-expanded="false" aria-controls="stats-filter-rows">Filters</button>
+
+      <div class="stats-filter-rows" id="stats-filter-rows">
+        <div class="stats-filter-row" role="group" aria-label="Line type">
+          <input type="hidden" id="stats-team-scope" name="team_scope" value="all">
+        </div>
+
+        <div class="stats-searchbar">
+          <div class="stats-search">
+            <input type="search" id="stats-search" name="q" autocomplete="off" aria-label="Search {{ 'Team' if kind == 'teams' else 'Player' }}" placeholder="Search {{ 'Team' if kind == 'teams' else 'Player' }}">
+          </div>
+          {% if page.show_aggregate_teams %}<label class="stats-toggle-option" id="stats-aggregate-teams"><input type="checkbox" name="aggregate_teams" checked><span class="stats-toggle-dot" aria-hidden="true"></span><span>Aggregate Teams</span></label>{% endif %}
+          <button type="button" class="stats-more-toggle" id="stats-more-toggle" aria-expanded="false" aria-controls="stats-more-filters">Data Settings</button>
+          <button type="button" class="stats-reset-button" id="stats-reset-button">Reset Settings</button>
+        </div>
+        <p class="stats-status" id="stats-status" role="status" aria-live="polite"></p>
+
+        <div class="stats-more" id="stats-more-filters">
+        <div class="stats-filter-row" role="group" aria-label="Data settings">
+          <div>
+            <label for="stats-season">From Season</label>
+            <select id="stats-season" name="season">
+              {% for s in seasons %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
+            </select>
+          </div>
+
+          <div>
+            <label for="stats-season-end">To Season</label>
+            <select id="stats-season-end" name="season_end">
+              {% for s in seasons %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
+            </select>
+          </div>
+
+          <div id="stats-situation-field"{% if page.locked_situation %} hidden{% endif %}>
+            <label for="stats-situation">Situation</label>
+            <select id="stats-situation" name="situation"{% if page.locked_situation %} disabled{% endif %}>
+              {% for value, label in situations.items() if not (kind == 'goalies' and value == '5v4') %}<option value="{{ value }}"{% if value == (page.locked_situation or page.default_situation or 'all') %} selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+          </div>
+
+          {% if page.show_position %}<div>
+            <label for="stats-position">Position</label>
+            <select id="stats-position" name="position">
+              {% for value, label in positions.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+            </select>
+          </div>{% endif %}
+
+
+          {% if not page.hide_rate %}<div id="stats-rate-field">
+            <label for="stats-rate">Rate</label>
+            <select id="stats-rate" name="rate">
+              {% for value, label in rates.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+            </select>
+          </div>{% endif %}
+
+          <div id="stats-aggregate-field" class="stats-aggregate">
+            <span class="stats-filter-label" id="aggregate-toggle-label">Aggregate</span>
+            <div class="stats-toggle" role="group" aria-labelledby="aggregate-toggle-label">
+              <label class="stats-toggle-option"><input type="checkbox" name="aggregate_seasons" checked><span class="stats-toggle-dot" aria-hidden="true"></span><span>Aggregate Seasons</span></label>
+            </div>
+          </div>
+        </div>
+        <div class="stats-filter-row" role="group" aria-label="How much and how it's shown">
+          
+
+          {% if kind == 'lines' %}<div class="stats-filters-wide" id="stats-min-field">
+            <label class="stats-filter-label" for="stats-min-value">Minimum Time on Ice</label>
+            <div class="stats-min-row">
+              <input type="hidden" name="min_by" value="toi">
+              <input type="number" id="stats-min-value" name="min_value" min="1" value="{{ page.default_min_value }}" inputmode="numeric">
+              <span class="stats-min-unit">Minutes</span>
+            </div>
+          </div>{% elif page.show_min_gp %}<div class="stats-filters-wide" id="stats-min-field">
+            <span class="stats-filter-label" id="min_by-toggle-label">Minimum</span>
+            <div class="stats-min-row">
+              <div class="stats-toggle" role="radiogroup" aria-labelledby="min_by-toggle-label">
+                <label class="stats-toggle-option"><input type="radio" name="min_by" value="gp"{% if (page.default_min_by or 'gp') == 'gp' %} checked{% endif %}><span class="stats-toggle-dot" aria-hidden="true"></span><span>Games Played</span></label>
+                <label class="stats-toggle-option"><input type="radio" name="min_by" value="toi"{% if page.default_min_by == 'toi' %} checked{% endif %}><span class="stats-toggle-dot" aria-hidden="true"></span><span>Time on Ice</span></label>
+              </div>
+              <input type="number" id="stats-min-value" name="min_value" min="1" value="{{ page.default_min_value or 1 }}" inputmode="numeric" aria-label="Minimum">
+              <span class="stats-min-unit" aria-hidden="true"></span>
+            </div>
+          </div>{% else %}<input type="hidden" name="min_by" value="toi"><input type="hidden" name="min_value" value="{{ page.default_min_value or 1 }}">{% endif %}
+
+
+          {% if page.show_bios %}{{ stats_toggle('units', 'Height / Weight Units', [('imperial', 'Imperial (ft, lb)'), ('metric', 'Metric (cm, kg)')], 'imperial', field_id='stats-units-field', hidden=True) }}{% endif %}
+
+
+          {% if kind != 'lines' %}<div class="stats-game-filters" id="stats-game-filters">
+            {{ stats_toggle('game_range', 'Game Range', [('all', 'All Games'), ('date', 'Date Range'), ('last', 'Last Games')], 'all', stack=True) }}
+            <div id="stats-last-n-field" hidden>
+              <label for="stats-last-n">Last Games</label>
+              <input type="number" id="stats-last-n" name="last_n" min="1" inputmode="numeric" placeholder="10">
+            </div>
+            <div id="stats-date-from-field" hidden>
+              <label for="stats-date-from">From Date</label>
+              <input type="date" id="stats-date-from" name="date_from">
+            </div>
+            <div id="stats-date-to-field" hidden>
+              <label for="stats-date-to">To Date</label>
+              <input type="date" id="stats-date-to" name="date_to">
+            </div>
+            {{ stats_toggle('venue', 'Venue', [('all', 'Home and Away'), ('home', 'Home'), ('away', 'Away')], 'all', field_id='stats-venue-field', stack=True) }}
+          </div>{% endif %}
+        </div>
+        </div>
+        <div class="stats-panels" id="stats-panels"></div>
+      </div>
+    </form>
+
+    <div id="stats-table" class="stats-table" data-api="/api/{{ kind }}" data-noun="{{ page.noun }}" data-initial-sort="{{ page.initial_sort }}"></div>
+
+    <p class="stats-note" id="stats-games-note" hidden>
+      Venue, date and last-games filters use the game-by-game data, which does not track games started, so that column is hidden while one is on.
+    </p>
+
+    <p class="stats-note" id="stats-data-note" hidden>
+      {% if kind != 'teams' %}A few games (4 of 20,382: 3 in 2009-10 and 1 in 2010-11) have no or partial shift data, so they are missing or only partly counted in on-ice stats, RAPM and WAR, though their shots and goals still count in individual stats (see <a href="/methodologies#missing-data">Missing Data</a>). {% endif %}2012-13, 2019-20 and 2020-21 were shortened.
+    </p>
+
+    <p class="stats-note" id="stats-strength-note" hidden>
+      In 2009-10, about 0.2% of shot attempts (325) have no strength state because of gaps in the shift data, so they count in the all-situations tables but not in the 5v5, 5v4 or 4v5 splits.
+    </p>
+  </div>
+
+  <script type="application/json" id="stats-config">{{ {'scopes': scopes_by_season, 'team_names': team_names} | tojson }}</script>
+
+  <div class="content-button back-link-button">
+    <a href="/projects">Back to All Projects</a>
+  </div>
+{% endblock %}

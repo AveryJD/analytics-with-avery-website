@@ -1,0 +1,10 @@
+{# The Teams page's choice between the team stats and the standings, drawn like the skaters' stat type control. Each option is
+   its own page, so these are links. Use it inside a stats filter form:
+   {% from "stats_and_dashboards/components/team_views.html" import team_views %}  {{ team_views('stats') }} #}
+{% macro team_views(active) %}
+<div class="stats-segmented" role="navigation" aria-label="Team stats or standings">
+  {% for key, label, href in [('stats', 'Stats', '/stats/teams'), ('standings', 'Standings', '/stats/standings')] %}
+  <a class="stats-segment{% if active == key %} is-active{% endif %}" href="{{ href }}"{% if active == key %} aria-current="page"{% endif %}><span>{{ label }}</span></a>
+  {% endfor %}
+</div>
+{% endmacro %}

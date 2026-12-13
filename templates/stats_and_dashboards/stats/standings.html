@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block css_late %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/stats_and_dashboards/stats_and_dashboards.css') }}">
+{% endblock %}
+
+{% block title %}NHL Standings | Analytics With Avery{% endblock %}
+{% block meta_description %}Final NHL regular-season standings since 2009-10 by league, conference, or division, with record, points, goals, and home and away splits.{% endblock %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tabulator-tables@6.3.0/dist/css/tabulator.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/tabulator-tables@6.3.0/dist/js/tabulator.min.js"></script>
+  <script defer src="{{ url_for('static', filename='js/stats_and_dashboards/common.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='js/stats_and_dashboards/stats/standings.js') }}"></script>
+{% endblock %}
+
+{% block content %}
+  {% from "stats_and_dashboards/components/toggle.html" import stats_toggle %}
+  {% from "stats_and_dashboards/components/team_views.html" import team_views %}
+  <h1>NHL Standings</h1>
+
+  {% set tab_active = 'teams' %}
+  {% include "stats_and_dashboards/components/mode_link.html" %}
+  <div class="panel stats-panel">
+    <form class="stats-filters stats-controls" id="standings-filters" onsubmit="return false">
+      <div class="stats-topbar">
+        <div class="stats-topgroup">
+          <span class="stats-group-title">Category</span>
+          {% include "stats_and_dashboards/components/tabs.html" %}
+        </div>
+        <div class="stats-topgroup stats-topgroup--end">
+          <span class="stats-group-title">Stat Type</span>
+          {{ team_views('standings') }}
+        </div>
+      </div>
+
+      <div class="stats-filter-rows" id="stats-filter-rows">
+        <div class="stats-searchbar">
+          <div class="stats-search">
+            <input type="search" id="standings-search" name="q" autocomplete="off" aria-label="Search Team" placeholder="Search Team">
+          </div>
+          <button type="button" class="stats-more-toggle" id="stats-more-toggle" aria-expanded="false" aria-controls="stats-more-filters">Data Settings</button>
+          <button type="button" class="stats-reset-button" id="stats-reset-button">Reset Settings</button>
+        </div>
+
+        <div class="stats-more" id="stats-more-filters">
+          <div class="stats-filter-row" role="group" aria-label="Data settings">
+            <div>
+              <label for="standings-season">Season</label>
+              <select id="standings-season" name="season">
+                {% for s in seasons %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
+              </select>
+            </div>
+            <div>
+              <label for="standings-group">Group By</label>
+              <select id="standings-group" name="group_by">
+                {% for value, label in groupings.items() %}<option value="{{ value }}"{% if value == 'division' %} selected{% endif %}>{{ label }}</option>{% endfor %}
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="stats-panels" id="stats-panels"></div>
+      </div>
+    </form>
+
+    <p class="stats-status" id="stats-status" role="status" aria-live="polite"></p>
+    <div id="stats-table" class="stats-table stats-table--standings" data-api="/api/standings"></div>
+
+  </div>
+
+  <script type="application/json" id="stats-config">{{ {'team_names': team_names} | tojson }}</script>
+
+  <div class="content-button back-link-button">
+    <a href="/projects">Back to All Projects</a>
+  </div>
+{% endblock %}

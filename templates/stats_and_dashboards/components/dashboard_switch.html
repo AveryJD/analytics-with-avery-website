@@ -1,0 +1,11 @@
+{# The choice between the dashboards, drawn as the first control of each dashboard's filters (the Skaters/Goalies/Lines/Teams choice is in the row
+   of tabs above, as on the stats pages). Set dash_tab to the current dashboard ('xy', 'event-map', 'season-trends' or 'compare') and tab_active to the kind.
+   Each link carries the kind, so switching dashboards keeps the Skaters/Goalies/Lines/Teams choice; common.js keeps the links up to date
+   when the kind is changed on the page. #}
+<div class="stats-segmented" role="navigation" aria-label="Dashboards">
+  {% set kind_now = tab_active or 'skaters' %}
+  {# Season Trends follows skaters, goalies and teams game by game; lines have no game-by-game data, so they have no Season Trends tab #}
+  {% for slug, label, href in [('xy', 'Scatter Plot', '/dashboards/xy/' ~ kind_now), ('season-trends', 'Season Trends', '/dashboards/season-trends?kind=' ~ kind_now), ('event-map', 'Event Map', '/dashboards/event-map?kind=' ~ kind_now), ('compare', 'Compare', '/dashboards/compare?kind=' ~ kind_now)] if not (slug == 'season-trends' and kind_now == 'lines') %}
+  <a class="stats-segment{% if dash_tab == slug %} is-active{% endif %}" data-dash="{{ slug }}" href="{{ href }}"{% if dash_tab == slug %} aria-current="page"{% endif %}><span>{{ label }}</span></a>
+  {% endfor %}
+</div>

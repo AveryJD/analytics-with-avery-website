@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+
+{% block css_late %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/stats_and_dashboards/stats_and_dashboards.css') }}">
+{% endblock %}
+
+{% block title %}NHL Compare | Analytics With Avery{% endblock %}
+{% block meta_description %}{{ description }}{% endblock %}
+
+{% block extra_head %}
+  <script defer src="{{ url_for('static', filename='js/stats_and_dashboards/common.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='js/stats_and_dashboards/dashboards/compare.js') }}"></script>
+{% endblock %}
+
+{% block content %}
+  {% from "stats_and_dashboards/components/toggle.html" import stats_toggle %}
+  <h1>NHL Dashboards</h1>
+
+  {% set tab_active = 'skaters' %}{% set dash_tab = 'compare' %}
+  {% include "stats_and_dashboards/components/mode_link.html" %}
+  <div class="panel stats-panel">
+    <form class="stats-filters stats-controls" id="cmp-filters" onsubmit="return false">
+      <div class="stats-topbar">
+        <div class="stats-topgroup">
+          <span class="stats-group-title">Category</span>
+          {% include "stats_and_dashboards/components/tabs.html" %}
+        </div>
+        <div class="stats-topgroup">
+          <span class="stats-group-title">Dashboard</span>
+          {% include "stats_and_dashboards/components/dashboard_switch.html" %}
+        </div>
+      </div>
+      <span hidden>{% for slug, label in [('skaters', 'Skaters'), ('goalies', 'Goalies'), ('lines', 'Lines'), ('teams', 'Teams')] %}<input type="radio" id="kind-{{ slug }}" name="kind" value="{{ slug }}"{% if loop.first %} checked{% endif %}>{% endfor %}</span>
+
+      <button type="button" class="stats-filters-toggle" id="cmp-filters-toggle" aria-expanded="false" aria-controls="cmp-filter-rows">Filters</button>
+
+      <div class="stats-filter-rows" id="cmp-filter-rows">
+        <div class="stats-searchbar">
+        <div id="cmp-line-type-field" hidden>
+          <label for="cmp-line-type">Line Type</label>
+          <select id="cmp-line-type" name="line_type">
+            {% for value, label in [('F', '5v5 Forward Lines'), ('D', '5v5 Defense Pairs'), ('PP', '5v4 Power Play Units'), ('PK', '4v5 Penalty Kill Units')] %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="cmp-pickers" role="group" aria-label="Who to compare">
+          {% for side, label in [('a', 'First'), ('b', 'Second')] %}
+          <div class="cmp-picker cmp-picker--{{ side }}" id="cmp-picker-{{ side }}">
+            <span class="stats-filter-label" id="cmp-label-{{ side }}">{{ label }} <span class="cmp-picker-kind">Player</span></span>
+            <div class="cmp-picker-fields">
+              <select class="cmp-team" id="cmp-team-{{ side }}" aria-label="{{ label }}'s team"></select>
+              <select class="cmp-line" id="cmp-line-{{ side }}" aria-labelledby="cmp-label-{{ side }}"></select>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+          <button type="button" class="stats-more-toggle" data-more-page id="cmp-more-toggle" aria-expanded="false" aria-controls="cmp-more-filters">Data Settings</button>
+          <button type="button" class="stats-reset-button" id="cmp-reset-button" data-reset-page>Reset Settings</button>
+        </div>
+        <p class="stats-status" id="cmp-status" role="status" aria-live="polite"></p>
+
+        <div class="stats-more" id="cmp-more-filters">
+        <div class="stats-filter-row" role="group" aria-label="Data settings">
+          <div>
+            <label for="cmp-season">From Season</label>
+            <select id="cmp-season" name="season">
+              {% for s in seasons %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
+            </select>
+          </div>
+
+          <div>
+            <label for="cmp-season-end">To Season</label>
+            <select id="cmp-season-end" name="season_end">
+              {% for s in seasons %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
+            </select>
+          </div>
+
+          {{ stats_toggle('player_kind', 'Position', [('skaters', 'Skaters'), ('goalies', 'Goalies')], 'skaters', field_id='cmp-position-field') }}
+
+          <div id="cmp-stat-type-field">
+            <label for="cmp-stat-type">Stat Type</label>
+            <select id="cmp-stat-type" name="stat_type">
+              {% for value in ['individual', 'record', 'war'] %}<option value="{{ value }}">{{ stat_types[value] }}</option>{% endfor %}
+            </select>
+          </div>
+
+          <div id="cmp-situation-field">
+            <label for="cmp-situation">Situation</label>
+            <select id="cmp-situation" name="situation">
+              {% for value, label in situations.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+            </select>
+          </div>
+
+          <div id="cmp-rate-field">
+            <label for="cmp-rate">Rate</label>
+            <select id="cmp-rate" name="rate">
+              {% for value, label in rates.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+        </div>
+      </div>
+
+    </form>
+
+    <div class="cmp-out" id="cmp-out"></div>
+  </div>
+
+  <script type="application/json" id="cmp-config">{{ {'team_names': team_names, 'defaults': defaults} | tojson }}</script>
+
+  <div class="content-button back-link-button">
+    <a href="/projects">Back to All Projects</a>
+  </div>
+{% endblock %}
