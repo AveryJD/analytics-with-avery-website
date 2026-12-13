@@ -9,9 +9,14 @@
 
 # Imports
 import gzip
+import io
+import json
+import os
 import re
+import threading
+from collections import OrderedDict
 from datetime import date
-from functools import lru_cache
+from functools import lru_cache, wraps
 
 from flask import Blueprint, Response, abort, current_app, jsonify, render_template, request
 
@@ -22,6 +27,60 @@ from stats_dashboard_project.database import (
 )
 from stats_dashboard_project.queries import constants, query_functions
 from stats_dashboard_project.queries.constants import AWARDS, TEAM_COLORS, TEAM_NAMES
+
+
+# Payload cache: the stats, event map, standings and game tables only change when the site is redeployed, so each one is built once and
+# kept. Only the gzipped JSON is kept (about a fifth of the size of the JSON itself; a multi-season table can be 90 MB of JSON), and the
+# cache as a whole is limited by size, least recently used first, so it can't grow past what a small server has room for.
+PAYLOAD_CACHE_MAX_BYTES = int(os.environ.get('PAYLOAD_CACHE_MAX_MB', 80)) * 1024 * 1024
+_payload_cache = OrderedDict()
+_payload_cache_bytes = 0
+_payload_cache_lock = threading.Lock()
+
+
+def gzip_json(payload):
+    """The payload as gzipped JSON, written in pieces so the JSON text itself (up to ~90 MB for a big table) is never held whole in memory."""
+    provider = current_app.json
+    encoder = json.JSONEncoder(default=provider.default, ensure_ascii=provider.ensure_ascii, sort_keys=provider.sort_keys, separators=(',', ':'))
+    out = io.BytesIO()
+    with gzip.GzipFile(fileobj=out, mode='wb', compresslevel=6, mtime=0) as file:
+        batch = []
+        for piece in encoder.iterencode(payload):
+            batch.append(piece)
+            if len(batch) >= 20000:
+                file.write(''.join(batch).encode())
+                batch.clear()
+        file.write(''.join(batch).encode())
+    return out.getvalue()
+
+
+def payload_cache(build):
+    """Cache what a function returns (a dict) as gzipped JSON bytes, which is what the function now returns, within the size limit above."""
+    @wraps(build)
+    def cached(*args):
+        global _payload_cache_bytes
+        key = (build.__name__, args)
+        with _payload_cache_lock:
+            if key in _payload_cache:
+                _payload_cache.move_to_end(key)
+                return _payload_cache[key]
+        zipped = gzip_json(build(*args))
+        with _payload_cache_lock:
+            if key not in _payload_cache:
+                _payload_cache[key] = zipped
+                _payload_cache_bytes += len(zipped)
+            while _payload_cache_bytes > PAYLOAD_CACHE_MAX_BYTES and len(_payload_cache) > 1:
+                _, dropped = _payload_cache.popitem(last=False)
+                _payload_cache_bytes -= len(dropped)
+        return zipped
+    return cached
+
+
+def json_response(zipped):
+    """A cached payload as the JSON response, still gzipped for browsers that accept that."""
+    if request.accept_encodings['gzip']:
+        return Response(zipped, mimetype='application/json', headers={'Content-Encoding': 'gzip', 'Vary': 'Accept-Encoding'})
+    return Response(gzip.decompress(zipped), mimetype='application/json')
 
 bp = Blueprint('stats', __name__)
 
@@ -40,6 +99,7 @@ def situations_for(kind: str) -> dict:
 STATS_RATES = {'total': 'Totals', 'per60': 'Per 60 Minutes', 'per_game': 'Per Game', 'per82': 'Per 82 Games', 'per84': 'Per 84 Games'}
 # Lines only have totals and per 60 (a line's games together vary too much for per game or per 82)
 LINES_RATES = {key: STATS_RATES[key] for key in ('total', 'per60')}
+LINES_MAX_SEASONS = 5
 STATS_POSITIONS = {
     'all': 'All Skaters', 'forward': 'Forwards', 'center': 'Centers', 'winger': 'Wingers',
     'left_wing': 'Left Wingers', 'right_wing': 'Right Wingers', 'defenseman': 'Defensemen',
@@ -463,12 +523,11 @@ def stats_standings():
     )
 
 
-@lru_cache(maxsize=64)
+@payload_cache
 def build_standings_payload(season, group_by):
-    """Build one standings payload as (JSON bytes, gzipped JSON bytes); cached since standings only change on a redeploy."""
+    """Build one standings payload; cached (see payload_cache) since standings only change on a redeploy."""
     payload = query_functions.get_standings_table(read_standings(season), season, group_by, get_stats_team_meta())
-    body = current_app.json.dumps(payload).encode()
-    return body, gzip.compress(body, compresslevel=6)
+    return payload
 
 
 @bp.route('/api/team/<string:team>/standings')
@@ -491,16 +550,14 @@ def api_standings():
         return jsonify({'error': 'Invalid grouping'}), 400
 
     try:
-        body, zipped = build_standings_payload(season, group_by)
+        zipped = build_standings_payload(season, group_by)
     except ValueError as error:
         return jsonify({'error': str(error)}), 400
     except Exception:
         current_app.logger.exception('Standings API failed for %s', request.full_path)
         return jsonify({'error': 'Something went wrong loading the standings. Try a different season.'}), 500
 
-    if request.accept_encodings['gzip']:
-        return Response(zipped, mimetype='application/json', headers={'Content-Encoding': 'gzip', 'Vary': 'Accept-Encoding'})
-    return Response(body, mimetype='application/json')
+    return json_response(zipped)
 
 
 # Each kind of player's bios, read once (they only change on a redeploy), and the birth countries they have
@@ -520,13 +577,13 @@ def get_stats_team_meta():
     return read_team_meta()
 
 
-@lru_cache(maxsize=128)
+@payload_cache
 def build_stats_payload(kind, season, season_end, team_scope, position, situation, rate, min_gp, min_toi,
                         aggregate_seasons, aggregate_teams, stat_type, line_type='F', war_view='simple', country='all',
                         venue='all', date_from='', date_to='', last_n=0):
     """
-    Build one stats table payload and return it as (JSON bytes, gzipped JSON bytes). Cached, since the stats only
-    change when the site is redeployed; gzipped because a multi-season table with a row per season is large.
+    Build one stats table payload. Cached (see payload_cache), since the stats only change when the site is
+    redeployed; kept gzipped because a multi-season table with a row per season is large.
     """
     team_meta = get_stats_team_meta()
     games_filtered = query_functions.supported(kind, stat_type) and query_functions.is_active(venue, date_from, date_to, last_n)
@@ -567,8 +624,7 @@ def build_stats_payload(kind, season, season_end, team_scope, position, situatio
     if games_filtered:
         payload['meta']['game_filter'] = {'venue': venue, 'date_from': date_from, 'date_to': date_to, 'last_n': last_n}
 
-    body = current_app.json.dumps(payload).encode()
-    return body, gzip.compress(body, compresslevel=6)
+    return payload
 
 
 def stats_api(kind):
@@ -611,6 +667,9 @@ def stats_api(kind):
         return jsonify({'error': f'Unknown season: {season} to {season_end}'}), 400
     if season_end < season:
         return jsonify({'error': 'The ending season is before the starting season'}), 400
+    # A line table has a row for every line of every season (about 77,000 rows over all of them), which takes too much memory to build for a long range
+    if kind == 'lines' and sum(season <= s <= season_end for s in seasons) > LINES_MAX_SEASONS:
+        return jsonify({'error': f'Lines can be shown for up to {LINES_MAX_SEASONS} seasons at a time. Pick a shorter range.', 'plain': True}), 400
     if kind == 'lines' and rate not in LINES_RATES:
         return jsonify({'error': 'Lines only have totals and per 60'}), 400
     if position not in STATS_POSITIONS or situation not in STATS_SITUATIONS or rate not in STATS_RATES:
@@ -638,7 +697,7 @@ def stats_api(kind):
         situation = constants.LINE_TYPE_SITUATIONS[line_type]  # each kind of line has its one situation
 
     try:
-        body, zipped = build_stats_payload(kind, season, season_end, team_scope, position, situation, rate, min_gp,
+        zipped = build_stats_payload(kind, season, season_end, team_scope, position, situation, rate, min_gp,
                                            min_toi, aggregate_seasons, aggregate_teams, stat_type, line_type, war_view, country,
                                            venue, date_from, date_to, last_n)
     except ValueError as error:
@@ -648,9 +707,7 @@ def stats_api(kind):
         current_app.logger.exception('Stats API failed for %s', request.full_path)
         return jsonify({'error': 'Something went wrong loading these stats. Try different filters.'}), 500
 
-    if request.accept_encodings['gzip']:
-        return Response(zipped, mimetype='application/json', headers={'Content-Encoding': 'gzip', 'Vary': 'Accept-Encoding'})
-    return Response(body, mimetype='application/json')
+    return json_response(zipped)
 
 
 # Shot map: the shots of a skater, goalie, line or team
@@ -668,9 +725,9 @@ def shot_args():
     return (season, season_end), None
 
 
-@lru_cache(maxsize=128)
+@payload_cache
 def build_shot_payload(kind, entity, season, season_end, situation, side, line_type, team, event='shots'):
-    """One event map payload as (JSON bytes, gzipped JSON bytes), cached because the events only change when the site is redeployed."""
+    """One event map payload, cached (see payload_cache) because the events only change when the site is redeployed."""
     events = read_events(season, season_end) if event != 'shots' else None
     if events is not None and events.empty:
         raise ValueError(f'There is no {event.replace("_", " ")} data for {season} to {season_end} yet')
@@ -679,8 +736,7 @@ def build_shot_payload(kind, entity, season, season_end, situation, side, line_t
     names = read_player_names()
     ids = {shot[3] for shot in payload['shots']} | {shot[4] for shot in payload['shots'] if shot[4]}
     payload['names'] = {str(i): names.get(i, str(i)) for i in ids}
-    body = current_app.json.dumps(payload).encode()
-    return body, gzip.compress(body, compresslevel=6)
+    return payload
 
 
 @bp.route('/api/shot-map')
@@ -694,13 +750,11 @@ def api_shot_map():
     if not entity:
         return jsonify({'error': 'Pick who to map'}), 400
     try:
-        body, zipped = build_shot_payload(kind, entity, *seasons, request.args.get('situation', 'all'), request.args.get('side', 'for'),
+        zipped = build_shot_payload(kind, entity, *seasons, request.args.get('situation', 'all'), request.args.get('side', 'for'),
                                           request.args.get('line_type', 'F'), request.args.get('team'), request.args.get('event', 'shots'))
     except (ValueError, TypeError) as error:
         return jsonify({'error': str(error)}), 400
-    if request.accept_encodings['gzip']:
-        return Response(zipped, mimetype='application/json', headers={'Content-Encoding': 'gzip', 'Vary': 'Accept-Encoding'})
-    return Response(body, mimetype='application/json')
+    return json_response(zipped)
 
 
 @lru_cache(maxsize=64)
@@ -792,9 +846,9 @@ def api_game_entities():
     return jsonify({'entities': build_game_entities(kind, season), 'games': query_functions.games_axis(read_game_table(season, kind))})
 
 
-@lru_cache(maxsize=128)
+@payload_cache
 def build_game_series(kind, season, situation, ids):
-    """A game-by-game payload as (JSON bytes, gzipped JSON bytes)."""
+    """A game-by-game payload, cached (see payload_cache)."""
     table = read_game_table(season, kind)
     if kind == 'teams':
         table = query_functions.add_team_standing_columns(table, get_stats_team_meta(), read_standings(season))
@@ -802,8 +856,7 @@ def build_game_series(kind, season, situation, ids):
     names = read_player_names()
     for entity in payload['entities']:
         entity['name'] = TEAM_NAMES.get(entity['id'], entity['id']) if kind == 'teams' else names.get(int(entity['id']), entity['id'])
-    body = current_app.json.dumps(payload).encode()
-    return body, gzip.compress(body, compresslevel=6)
+    return payload
 
 
 @bp.route('/api/game-series')
@@ -816,12 +869,10 @@ def api_game_series():
     if not ids:
         return jsonify({'error': 'Pick who to follow'}), 400
     try:
-        body, zipped = build_game_series(kind, season, situation, ids)
+        zipped = build_game_series(kind, season, situation, ids)
     except ValueError as error:
         return jsonify({'error': str(error)}), 400
-    if request.accept_encodings['gzip']:
-        return Response(zipped, mimetype='application/json', headers={'Content-Encoding': 'gzip', 'Vary': 'Accept-Encoding'})
-    return Response(body, mimetype='application/json')
+    return json_response(zipped)
 
 
 @bp.route('/api/skaters')

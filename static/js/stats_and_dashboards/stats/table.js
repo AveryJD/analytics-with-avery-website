@@ -440,7 +440,12 @@
       } catch (error) {
         throw new Error(`The server sent an unexpected response (status ${response.status})`);
       }
-      if (!response.ok) throw new Error(payload.error || "Request failed");
+      if (!response.ok) {
+        // A message the server marks as plain (the line season limit) is shown as it is, not as a failure
+        const failure = new Error(payload.error || "Request failed");
+        failure.plain = Boolean(payload.plain);
+        throw failure;
+      }
 
       payload.rows.forEach(row => {
         row.team_abbr = row.team;
@@ -500,7 +505,7 @@
       showCount(firstBuild ? totalRows : table.getDataCount("active"));
     } catch (error) {
       if (error.name === "AbortError") return;
-      setStatus(`Could not load stats: ${error.message}`);
+      setStatus(error.plain ? error.message : `Could not load stats: ${error.message}`);
     } finally {
       tableEl.classList.remove("is-loading");
     }
