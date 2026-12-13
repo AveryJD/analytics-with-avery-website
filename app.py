@@ -11,34 +11,25 @@ from collections import OrderedDict
 from datetime import date
 from functools import lru_cache
 
-from PIL import Image
 
-# The player card project reads its card data, fonts, and team logos from this site's data folder
+# The card projects read their card data, fonts, and team logos from this site's data folder
 os.environ.setdefault('NHL_CARD_DATA_DIR', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data'))
 
 from blog import POSTS, POSTS_BY_URL, POST_IMAGES_FOLDER
 from database.player_card_database import get_player_card_db, delete_player_card_tables, create_player_card_tables, import_player_card_data
 from database.team_card_database import get_team_card_db, delete_team_card_tables, create_team_card_tables, import_team_card_data
+from stats_dashboard_project import database as stats_database
+from stats_dashboard_project.database import delete_stats_dashboard_tables, import_stats_dashboard_data
+from stats_and_dashboards import bp as stats_blueprint
+from stats_dashboard_project.queries.constants import TEAM_NAMES
 
 from player_card_project.card_generation import make_player_card
 from team_card_project.card_generation import make_team_card
-
+from lineup_card_project.card_generation import make_lineup_card
 
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s [%(levelname)s] %(message)s')
 
-
-TEAM_NAMES = {
-    'ANA': 'Anaheim Ducks',         'BOS': 'Boston Bruins',         'BUF': 'Buffalo Sabres',        'CGY': 'Calgary Flames',
-    'CAR': 'Carolina Hurricanes',   'CHI': 'Chicago Blackhawks',    'COL': 'Colorado Avalanche',    'CBJ': 'Columbus Blue Jackets',
-    'DAL': 'Dallas Stars',          'DET': 'Detroit Red Wings',     'EDM': 'Edmonton Oilers',       'FLA': 'Florida Panthers',
-    'LAK': 'Los Angeles Kings',     'MIN': 'Minnesota Wild',        'MTL': 'Montreal Canadiens',    'NSH': 'Nashville Predators',
-    'NJD': 'New Jersey Devils',     'NYI': 'New York Islanders',    'NYR': 'New York Rangers',      'OTT': 'Ottawa Senators',
-    'PHI': 'Philadelphia Flyers',   'PIT': 'Pittsburgh Penguins',   'SJS': 'San Jose Sharks',       'SEA': 'Seattle Kraken',
-    'STL': 'St. Louis Blues',       'TBL': 'Tampa Bay Lightning',   'TOR': 'Toronto Maple Leafs',   'VAN': 'Vancouver Canucks',
-    'UTA': 'Utah Mammoth',          'VGK': 'Vegas Golden Knights',  'WSH': 'Washington Capitals',   'WPG': 'Winnipeg Jets',
-    'ARI': 'Arizona Coyotes',       'PHX': 'Phoenix Coyotes',       'ATL': 'Atlanta Thrashers',    
-}
 
 POSITION_NAMES = {
     'F': 'Forward',
@@ -55,6 +46,14 @@ SCHEDULE_GA_TEAMS = [
 
 
 app = Flask(__name__, template_folder='templates', static_folder='static')
+
+# The stats pages, dashboards and data API are this site's (stats_and_dashboards.py and templates/stats_and_dashboards); the queries and database
+# come from the stats and dashboards project (stats_dashboard_project), which this site gives its own data folder and database
+stats_database.configure(database_path=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'database', 'stats_dashboard_data.db'),
+                         csv_folder=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'stats_dashboard_data'))
+
+
+app.register_blueprint(stats_blueprint)
 
 # Static files are cached by browsers for 30 days (not at all while debugging). Every url_for('static', ...) link gets a ?v=
 # version from the file's modified time, so a changed file is fetched again straight away.
@@ -79,9 +78,8 @@ def add_static_version(endpoint, values):
             values['v'] = version
 
 
-
-# ----- Methodology tables: the xG project writes the numbers behind each table to a CSV (model_tables/ in that project); copy them into
-# static/assets/methodologies/ (next to the plots) and the methodologies page formats them into tables, so no number is typed into the page by hand -----
+# Methodology tables: the xG project writes the numbers behind each table to a CSV (analysis_outputs/tables/ in that project); copy them into
+# static/assets/methodologies/ (next to the plots) and the methodologies page formats them into tables, so no number is typed into the page by hand
 METHODOLOGY_TABLE_DIR = os.path.join(app.static_folder, 'assets', 'methodologies')
 TOTAL_ROW_SEASONS = ('Total', 'All seasons')
 
@@ -96,6 +94,8 @@ def format_table_value(value, fmt):
     """
     if value is None or value.strip() == '':
         return '\u2013'
+    if fmt == 'text':
+        return value.strip()
     number = float(value)
     if fmt.startswith('decimal'):
         return f'{number:.{int(fmt[len("decimal"):])}f}'
@@ -133,6 +133,31 @@ def methodology_table(name, fmt, overrides=None):
 app.jinja_env.globals['methodology_table'] = methodology_table
 
 
+def label_table(name, formats):
+    """
+    Read one methodology table's CSV (first column 'label', then one column per number) into rows ready to display, for tables whose rows aren't seasons.
+
+    :param name: The CSV's file name without '.csv'
+    :param formats: A list of format names (see format_table_value), one per number column in order
+    :return: A list of {'cells': [str, ...], 'total': bool} rows, or None if the CSV isn't there
+    """
+    path = os.path.join(METHODOLOGY_TABLE_DIR, f'{name}.csv')
+    if not os.path.exists(path):
+        return None
+    rows = []
+    with open(path, newline='') as f:
+        for record in csv.DictReader(f):
+            values = [value for column, value in record.items() if column != 'label']
+            rows.append({
+                'cells': [record['label']] + [format_table_value(value, fmt) for value, fmt in zip(values, formats)],
+                'total': record['label'] in TOTAL_ROW_SEASONS,
+            })
+    return rows
+
+
+app.jinja_env.globals['label_table'] = label_table
+
+
 @app.errorhandler(404)
 def page_not_found(e):
     return render_template('404.html'), 404
@@ -155,6 +180,11 @@ SITEMAP_PAGES = {
     'blog': 'templates/blog/blog.html',
     'player_cards': 'templates/cards/player_cards.html',
     'team_cards': 'templates/cards/team_cards.html',
+    'stats.stats_skaters': 'templates/stats_and_dashboards/stats/table.html',
+    'stats.stats_goalies': 'templates/stats_and_dashboards/stats/table.html',
+    'stats.stats_teams': 'templates/stats_and_dashboards/stats/table.html',
+    'stats.stats_standings': 'templates/stats_and_dashboards/stats/standings.html',
+    'stats.stats_lines': 'templates/stats_and_dashboards/stats/table.html',
     'schedule_ga': 'templates/other_projects/schedule_ga.html',
     'interview_analysis': 'templates/other_projects/interview_analysis.html',
 }
@@ -241,6 +271,13 @@ def sitemap():
             'lastmod': get_last_modified(template_path)
         })
 
+    # Methodology pages
+    for name, template in METHODOLOGY_PAGES.items():
+        urls.append({
+            'loc': url_for('methodology', name=name, _external=True),
+            'lastmod': get_last_modified('templates/methodologies/' + template)
+        })
+
     # Blog posts
     for post in POSTS:
         urls.append({
@@ -295,10 +332,28 @@ def content_about():
 def projects():
     return render_template('projects.html')
 
-
 @app.route('/methodologies')
 def methodologies():
     return render_template('methodologies/methodologies.html')
+
+
+# Each methodology has its own page: URL name -> template
+METHODOLOGY_PAGES = {
+    'xg': 'xg.html',
+    'rapm': 'rapm.html',
+    'war': 'war.html',
+    'srs': 'srs.html',
+    'elo': 'elo.html',
+    'glossary': 'glossary.html',
+}
+
+
+@app.route('/methodologies/<name>')
+def methodology(name):
+    if name not in METHODOLOGY_PAGES:
+        abort(404)
+    return render_template('methodologies/' + METHODOLOGY_PAGES[name])
+
 
 @app.route('/schedule_ga')
 def schedule_ga():
@@ -310,6 +365,8 @@ def interview_analysis():
     return render_template('other_projects/interview_analysis.html')
 
 
+# The two newest posts, which the Blog menu in the nav links to (POSTS is sorted newest first)
+app.jinja_env.globals['latest_posts'] = POSTS[:2]
 
 @app.route('/blog')
 def blog():
@@ -324,7 +381,6 @@ def blog_post(post_url):
     logging.info(f"========== Blog post opened: {post['title']} ==========")
 
     return render_template('blog/blog_post.html', post=post)
-
 
 
 @app.route('/player_cards', methods=['GET', 'POST'])
@@ -381,31 +437,23 @@ def api_card_players():
     })
 
 
-# Generated cards are shown as a 1200 px wide WebP (a few hundred KB smaller than the full PNG); "full=1" gives the original PNG
-CARD_PREVIEW_WIDTH = 1200
+# Generated cards are sent as the full-size PNG, so saving one from the page gives the original image
 CARD_IMAGE_MAX_AGE_SECONDS = 24 * 60 * 60
 
 
-def card_image_response(cache_key, make_card):
-    full_size = request.args.get('full') == '1'
-    cache_key = cache_key + ('full' if full_size else 'preview',)
+def card_image_response(cache_key, make_card, file_name):
     image_bytes = get_cached_card_image(cache_key)
 
     if image_bytes is None:
-        img = make_card()
-
         buf = io.BytesIO()
-        if full_size:
-            img.save(buf, format='PNG')
-        else:
-            height = round(img.height * CARD_PREVIEW_WIDTH / img.width)
-            img.resize((CARD_PREVIEW_WIDTH, height), Image.LANCZOS).save(buf, format='WEBP', quality=88, method=4)
+        make_card().save(buf, format='PNG')
         image_bytes = buf.getvalue()
         set_cached_card_image(cache_key, image_bytes)
 
     return send_file(
         io.BytesIO(image_bytes),
-        mimetype='image/png' if full_size else 'image/webp',
+        mimetype='image/png',
+        download_name=f'{file_name}.png'.replace(' ', '_'),
         max_age=CARD_IMAGE_MAX_AGE_SECONDS,
         etag=hashlib.md5(image_bytes).hexdigest(),
         conditional=True,
@@ -422,6 +470,7 @@ def player_card_image():
     return card_image_response(
         ('player', player_name, season, position, mode),
         lambda: make_player_card(player_name, season, position, mode=mode, save=False),
+        f'{season}_{player_name}_{mode}',
     )
 
 
@@ -468,13 +517,26 @@ def team_card_image():
     return card_image_response(
         ('team', team, season, mode),
         lambda: make_team_card(team, season, mode=mode, save=False),
+        f'{season}_{team}_{mode}',
     )
 
+
+@app.route('/lineup_card_image')
+def lineup_card_image():
+    season = request.args.get('season')
+    mode = request.args.get('mode', 'light')
+    team = request.args.get('team')
+
+    return card_image_response(
+        ('lineup', team, season, mode),
+        lambda: make_lineup_card(team, season, mode=mode, save=False),
+        f'{season}_{team}_lineup_{mode}',
+    )
 
 
 @app.cli.command('init-db')
 def init_db():
-    """Build the player and team card databases from the CSV data."""
+    """Build the player and team card databases and the stats dashboard database from the CSV data."""
     delete_player_card_tables()
     create_player_card_tables()
     import_player_card_data()
@@ -483,7 +545,10 @@ def init_db():
     create_team_card_tables()
     import_team_card_data()
 
-    click.echo('Card databases built.')
+    delete_stats_dashboard_tables()
+    import_stats_dashboard_data()
+
+    click.echo('Card and stats dashboard databases built.')
 
 
 if __name__ == '__main__':
