@@ -1,27 +1,69 @@
+{% extends "base.html" %}
+
+{% block css_early %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/methodologies/docs.css') }}">
+{% endblock %}
+
+{% block title %}Goals and Wins Above Replacement (GAR/WAR) Methodology | Analytics With Avery{% endblock %}
+{% block meta_description %}How my goals and wins above replacement (GAR/WAR) model turns RAPM, finishing, and penalty impact into goals and wins above replacement for NHL skaters and goalies.{% endblock %}
+
+{% block og_image %}https://analyticswithavery.com/static/assets/brand/share_image.png{% endblock %}
+
+{% block extra_head %}{% include "methodologies/katex_head.html" %}{% endblock %}
+
+{# A methodology table built from a CSV the pipeline writes (see label_table in app.py): the CSV's numbers are formatted here and nothing is typed into the page #}
+{% macro label_csv_table(name, first_header, headers, formats) %}
+{% set rows = label_table(name, formats) %}
+          <div class="table-scroll">
+            <table class="model-stats-table">
+              <thead>
+                <tr><th>{{ first_header }}</th>{% for header in headers %}<th>{{ header }}</th>{% endfor %}</tr>
+              </thead>
+              <tbody>
+{% if rows %}{% for row in rows %}
+                <tr{% if row.total %} class="total-row"{% endif %}>
+{% for cell in row.cells %}                  <td>{{ cell }}</td>
+{% endfor %}                </tr>
+{% endfor %}{% else %}
+                <tr><td colspan="{{ headers|length + 1 }}">The data file for this table ({{ name }}.csv) hasn't been added yet.</td></tr>
+{% endif %}
+              </tbody>
+            </table>
+          </div>
+{% endmacro %}
+
+{% block content %}
+  <h1>Goals and Wins Above Replacement (GAR/WAR)</h1>
+
   <div id="war-model" class="card-section model-panel">
-    <details class="model-details">
-      <summary><h2>Wins Above Replacement (WAR)</h2></summary>
-      <div class="model-body">
-      <h3>What Is WAR?</h3>
+<div class="model-body">
+      <h3>What Are GAR and WAR?</h3>
       <p>
-        WAR is built on top of <a href="#rapm-model">RAPM</a>. RAPM gives each player several ratings in expected goals per hour, which can be
-        hard to compare or add up. WAR turns them, along with finishing and penalties, into one easy-to-read number: how many wins a player
-        contributed over a season compared with a replacement-level player (at even strength, a typical 14th forward or 8th defenseman). WAR
-        reports what happened: a player's WAR is their actual goals above expected, luck included, so use it as a description of a season and
-        RAPM as the better guide going forward.
+        GAR is built on top of <a href="/methodologies/rapm">RAPM</a>. RAPM gives each player several ratings in expected goals per hour, which can be
+        hard to compare or add up. GAR turns them, along with finishing and penalties, into one easy-to-read number: how many goals a player
+        contributed over a season compared with a replacement-level player (at even strength, a typical 14th forward or 8th defenseman). WAR is
+        that same number converted to a wins scale. Both describe a season: they count what a player actually did, with no adjustment for how much of
+        it is luck, so use them as a description of a season and RAPM as the better guide going forward.
+      </p>
+      <p>
+        GAR and WAR are one model in two units: every component below is calculated in goals first and then converted to wins, so a player's GAR is
+        their WAR divided by that season's wins per goal (0.194 in 2025-26, or about 5.2 goals per win). In 2025-26, for example, Connor McDavid's
+        6.40 WAR is 33.0 GAR. The stat tables show both as Total GAR and Total WAR, under the GAR/WAR button. The page builds GAR first, from the components
+        through replacement level, finishing, penalties, and goalies, and then converts it to WAR in a final step. Goals are the finer unit, while wins
+        are easier to relate to the standings.
       </p>
       <h3>The Components</h3>
       <p>
-        A skater's WAR is the sum of eight components, and a goalie's WAR has three:
+        A skater's GAR is the sum of eight components, and a goalie's GAR has three. WAR is each of these converted to wins (see below), so the same breakdown applies to both:
       </p>
       <p>
-        $$ \text{WAR}_{\text{skater}} = \text{ES Off} + \text{ES Def} + \text{PP Off} + \text{PP Def} + \text{PK Off} + \text{PK Def} +
+        $$ \text{GAR}_{\text{skater}} = \text{ES Off} + \text{ES Def} + \text{PP Off} + \text{PP Def} + \text{PK Off} + \text{PK Def} +
         \text{Fin} + \text{Pen} $$
       </p>
-      <p>$$ \text{WAR}_{\text{goalie}} = \text{ES} + \text{PK} + \text{PP} $$</p>
+      <p>$$ \text{GAR}_{\text{goalie}} = \text{ES} + \text{PK} + \text{PP} $$</p>
       <p>
         Finishing and penalties are each already the sum of their pieces across every strength (5v5, 5v4, 4v5, and the rarer states), so a
-        skater's total covers all of their ice time. Goalie WAR is built from separate goalie components and is not added to any skater
+        skater's total covers all of their ice time. Goalie GAR is built from separate goalie components and is not added to any skater
         components.
       </p>
       <p class="table-title">Skater components</p>
@@ -57,31 +99,21 @@
         </table>
       </div>
 
-      <h3>How WAR Is Calculated</h3>
+      <h3>How GAR Is Calculated</h3>
       <p>
-        A player's WAR for a component is the difference between their own rate and replacement level, scaled by their ice time and converted
-        from goals to wins:
+        A player's GAR for a component is the difference between their own rate and replacement level, scaled by their ice time:
       </p>
-      <p>$$ \text{WAR}_{\text{component}} = (\text{rate} - \text{replacement rate}) \times \text{hours played} \times \dfrac{k}{4 \bar{g}} $$</p>
+      <p>$$ \text{GAR}_{\text{component}} = (\text{rate} - \text{replacement rate}) \times \text{hours played} $$</p>
       <p>
-        where \( \bar{g} \) is that season's league average goals per team per game (counting only goals scored against a real goalie, to match
-        the components, which all exclude empty-net play) and \( k \) is the Pythagorean exponent, a sabermetrics method that relates goals
-        scored and allowed to win percentage, used here in reverse to translate a goal swing into a win swing. The 4 comes from taking the
-        Pythagorean formula's slope at an average team, where \( k / (4 \bar{g}) \) is the number of wins one extra goal is worth. I fit \( k
-        \) for each season, to the standings of the five seasons before it (the first five seasons share one fit to the first five), and it
-        lands between about 2.09 and 2.25. Because \( \bar{g} \) is each season's own league average, \( k \) works out to between 4.7 and 5.2
-        goals per win, depending on the season and how much scoring there was.
+        The rate is the player's RAPM rating for that situation (or, for finishing, penalties, and goalies, the measure described below), in goals
+        per hour. For example, take a forward in 2025-2026 with a +0.54 Even Strength Offense rating, against a replacement level of -0.01. That
+        is 0.55 expected goals per hour better than replacement. Over 24 hours of even strength ice time, that is about 13.1 goals above replacement.
       </p>
       <p>
-        For example, take a forward in 2025-2026 with a +0.49 Even Strength Offense rating, against a replacement level of -0.02. That is 0.51
-        expected goals per hour better than replacement. Over 24 hours of even strength ice time, that is about 12.2 expected goals, and at
-        that season's 0.194 wins per goal, the component is worth about 2.4 wins.
-      </p>
-      <p>
-        WAR here is a season total in wins. Among skaters who played at least half a season (leaving out the three shortened seasons), the
-        median is about 0.4 WAR, the top quarter are above 0.9, the top 10% are above 1.6, and the best skater in each full season lands between about
-        3.1 and 7.0. Goalies are more spread out: among goalies with at least a quarter of a season, the median is about 0.6 and the top 10%
-        are above 2.9.
+        GAR here is a season total in goals. Among skaters who played at least half a season (leaving out the three shortened seasons), the
+        median is about 2.3 GAR, the top quarter are above 6.6, the top 10% are above 11.7, and the best skater in each full season lands between
+        about 22 and 54. Among goalies with at least a quarter of
+        a season, the median is about 4.3 and the top 10% are above 22.7.
       </p>
 
       <h3>Replacement Level</h3>
@@ -108,29 +140,22 @@
       <h3>Finishing</h3>
       <p>
         Finishing is a player's actual goals minus the xG of their own shots (goals above expected), then taken above replacement. A
-        replacement-level shooter isn't an average shooter: in every season, replacement-level forwards scored only about 74% to 88% of their
-        xG at 5v5 while regular forwards scored close to all of it. But part of that gap is only that the xG model can't see who is shooting, so
-        finishing WAR credits only the part of it that is a stable trait: the fraction of depth players' finishing gap that shows up again in the same
-        players the next season, which I fit from the data at about 61% for forwards and 37% for defensemen. A regular's finishing WAR is their goals above
-        expected minus that share of what a replacement-level shooter would have missed by on the same number of shots, converted to wins. The rest of the
-        gap is noise or one-season circumstance that doesn't come back, so it isn't held against regulars, and it stops finishing WAR from mostly rewarding
-        shot volume. Whether the stable part is real finishing talent or shot quality the xG model can't see (passes and screens) can't
-        be separated with public data. This is the finishing piece of a goals-above-replacement measure: because depth players really do shoot
-        worse than xG, an average finisher is worth a little more than zero above replacement.
+        replacement-level shooter isn't an average shooter: in every full season, replacement-level forwards scored only about 76% to 90% of their
+        xG at 5v5 while regular forwards scored close to all of it. A player's finishing GAR is their goals above expected minus what a
+        replacement-level shooter would have missed by on the same number of shots. Whether the gap between regulars and depth players is real
+        finishing talent or shot quality the xG model can't see (passes and screens) can't be separated with public data. This is the finishing piece of the
+        goals-above-replacement measure: because depth players really do shoot worse than xG, an average finisher is worth a little more than zero above
+        replacement.
       </p>
       <p>
-        Most of a player's finishing in one season is luck, so it is shrunk before it counts. Finishing per shot repeats from one year to the next with a
-        correlation of only about 0.21, and I estimate that roughly 85% of the differences between players' finishing rates (for players with at least 100
-        shots) is chance rather than talent. A player keeps a fraction of his finishing gap above or below replacement equal to shots / (shots + 1,075),
-        where 1,075 is fit from the data and the shots counted are the player's own in that season and the two seasons before it, so a player with a long
-        record is trusted more than one with a single short season. A player with 150 shots over those three seasons keeps about 12% of it, one with 300 shots
-        about 22%, and one with 500 shots about 32%. This puts finishing on a footing similar to the RAPM ratings, which are also shrunk toward their prior,
-        and keeps it from making up most of the differences between players' WAR: finishing accounts for about 32% of the spread in total WAR across all seasons, against about 34% for 5v5 offense.
+        The xG here is flurry-adjusted (see the <a href="/methodologies/xg">xG methodology</a>), so a scramble's one scoring chance counts once however many
+        rebounds it takes. Finishing results are used as measured, with no shrinkage, so a player with a few hundred shots can have a large finishing
+        total that is mostly luck.
       </p>
       <p>
         Finishing is measured separately by the strength the shooter's team was at: 5v5, 5v4, 4v5, and three groups of rarer states, "Other
         even strength" (4v4 and 3v3), "Other power play" (5v3 and 4v3), and "Other penalty kill" (3v5 and 3v4). Each group has its own
-        replacement rate, taken from the depth players of the matching situation, and the pieces add up to a player's finishing WAR.
+        replacement rate, taken from the depth players of the matching situation, and the pieces add up to a player's finishing GAR.
       </p>
 
       <h3>Penalties</h3>
@@ -138,20 +163,13 @@
         Penalties are net minutes drawn minus minutes taken, valued at the xG a power play is worth per minute. Every penalty is valued as a
         full power play, for simplicity. That value is fit for each season from the five before it and depends on the situation the penalty was
         taken in: roughly 0.09 to 0.11 xG per minute at 5v5 (so a two-minute minor is worth about 0.2 xG to the other team), and about 0.19 to
-        0.26 when the team is already shorthanded, since that pushes the game further into a lopsided state.
+        0.28 when the team is already shorthanded, since that pushes the game further into a lopsided state.
       </p>
       <p>
         Penalties are split the same way as finishing, by the strength the committing player's team was at before the penalty: 5v5, 5v4, 4v5,
         Other even strength (4v4 and 3v3), Other power play (5v3 and 4v3), and Other penalty kill (3v5 and 3v4). The rarer groups are too small
         to fit their own value per minute, so each uses the value of the nearest main state: Other even strength uses the 5v5 value, Other
         power play uses 5v4, and Other penalty kill uses 4v5.
-      </p>
-      <p>
-        Penalties are also shrunk, though much less than finishing, since drawing and taking penalties is far more repeatable: the same player's
-        penalty impact per hour of ice time correlates about 0.55 from one year to the next. A player keeps a fraction of his penalty gap from replacement
-        equal to hours / (hours + 16), where hours is his ice time over that season and the two before it and 16 is fit from the data. A player with 15 hours
-        of ice time keeps about 48% of it, one with 30 hours about 65%, and one with 60 hours about 79%, so the shrinkage mostly affects players with very
-        little ice time.
       </p>
       <p class="table-intro">Only penalties that are an individual player's doing count:</p>
       <div class="table-scroll">
@@ -169,38 +187,63 @@
       </div>
       <p>
         Penalty value is measured against replacement the same way as finishing, using the penalty rate per hour of ice time of even-strength
-        depth players, because the special-teams pools alone are too thin to give a stable baseline.
+        depth players, because the special-teams pools alone are too thin to give a stable baseline. Penalty results are used as measured, with no
+        shrinkage.
       </p>
 
-      <h3>Goalie WAR</h3>
+      <h3>Goalie GAR</h3>
       <p>
-        Goalies skip RAPM entirely and get their own WAR built from Goals Saved Above Expected (GSAx), the xG against minus the actual goals
+        Goalies skip RAPM entirely and get their own GAR built from Goals Saved Above Expected (GSAx), the xG against minus the actual goals
         against, at even strength, on the penalty kill, and on the power play, measured against the backups on each team (every goalie below
-        the starter) and converted to wins the same way as skaters. Short misses (explained in the <a href="#xg-model">xG section</a>) aren't
+        the starter) in goals the same way as skaters. Short misses (explained in the <a href="/methodologies/xg">xG methodology</a>) aren't
         in the shot data, so goalies get no credit for them.
       </p>
       <p>
-        Goalie results are mostly luck too, so they are shrunk the same way finishing is. A goalie's result per shot (goals against minus xG against, per
-        shot faced) correlates only about 0.13 from one year to the next, and I estimate that roughly 81% of the differences between goalies' results (for
-        goalies who faced at least 300 shots) is chance rather than talent. A goalie keeps a fraction of his gap from the league-average goalie equal to
-        shots / (shots + 4,270), where 4,270 is fit from the data and the shots counted are those he faced in that season and the two seasons before it. A goalie
-        with 1,000 shots over those three seasons keeps about 19% of it, one with 3,000 shots about 41%, and one with 4,500 shots (a full-time starter) about
-        51%. Only the goalie's own gap is shrunk: the backups' replacement level is taken off in full.
+        Goalie results are used as measured, with no shrinkage, so a goalie's GAR is their raw goals saved above expected over the backups' level. They
+        swing widely from season to season, because how many goals a goalie saves above expected repeats far less than a skater's rating does.
+      </p>
+
+      <h3>How WAR Is Calculated</h3>
+      <p>
+        WAR is GAR converted from goals to wins. Each goal is worth a fixed number of wins in a given season, so every component is multiplied by
+        the same factor:
+      </p>
+      <p>$$ \text{WAR} = \text{GAR} \times \dfrac{k}{4 \bar{g}} $$</p>
+      <p>
+        where \( \bar{g} \) is that season's league average goals per team per game (counting only goals scored against a real goalie, to match
+        the components, which all exclude empty-net play) and \( k \) is the Pythagorean exponent, a sabermetrics method that relates goals
+        scored and allowed to win percentage, used here in reverse to translate a goal swing into a win swing. The 4 comes from taking the
+        Pythagorean formula's slope at an average team, where \( k / (4 \bar{g}) \) is the number of wins one extra goal is worth. I fit \( k
+        \) for each season, to the standings of the five seasons before it (the first five seasons share one fit to the first five), and it
+        lands between about 2.09 and 2.25. Because \( \bar{g} \) is each season's own league average, \( k \) works out to between 4.7 and 5.2
+        goals per win, depending on the season and how much scoring there was.
+      </p>
+      <p>
+        Continuing the example, at that season's 0.194 wins per goal, the 13.1 GAR in the Even Strength Offense component is worth about 2.5 wins.
+        Because the factor changes by season, GAR is the better number for comparing players across seasons in goals, while WAR is the better number
+        for relating a player to the standings.
+      </p>
+      <p>
+        WAR is a season total in wins. Among skaters who played at least half a season (leaving out the three shortened seasons), the median is
+        about 0.5 WAR, the top quarter are above 1.3, the top 10% are above 2.4, and the best skater in each full season lands between about 4.6 and
+        10.3. Among goalies with at least a quarter of a season, the median is about 0.9 and the top 10% are above 4.5.
       </p>
 
       <h3>Limitations and Things to Keep in Mind</h3>
       <ul class="model-list">
-        <li>Scorers rate a bit above playmakers. xG can't see passing or screens (see the <a href="#xg-model">xG limitations</a>), so the shooter who finishes a chance is credited with beating xG while the passer is credited only through on-ice ratings. Finishing is shrunk heavily, so this effect is small.</li>
-        <li>Players with few shots or little ice time get less finishing and penalty credit, and goalies with few shots faced get less of their save results. Because all three are shrunk, a player with a small sample, such as a rookie, early in a season or after an injury, has much of his finishing gap, and some of his penalty gap, good or bad, left out of his WAR until he has played more.</li>
-        <li>Goalie WAR depends on an xG model that doesn't know who is shooting. The xG model only knows which hand the shooter shoots with, so a goalie who faces more dangerous shooters than average, or whose team gives up more screens and passes than the model can see, gets credit or blame that isn't theirs.</li>
-        <li>WAR is a counting stat. Missed games and shortened seasons lower a player's WAR, so a player who was hurt has fewer chances to add wins.</li>
-        <li>League totals float. Nothing pins league WAR to a fixed number, so it moves with how many players are above replacement and how lucky the goalies and shooters were that year. About a quarter of skaters (those with at least 200 minutes) finish below 0 WAR, so compare seasons using ranks and percentiles more than raw totals.</li>
-        <li>The replacement-level cutoffs are hand-picked. Moving them shifts every player's WAR.</li>
+        <li>Scorers rate a bit above playmakers. xG can't see passing or screens (see the <a href="/methodologies/xg">xG limitations</a>), so the shooter who finishes a chance is credited with beating xG while the passer is credited only through on-ice ratings. A scorer's edge shows up in full.</li>
+        <li>Small samples are still noisy. Finishing, penalties, and goalie results are not shrunk toward zero, so a player with few shots or little ice time, or a goalie with few shots faced (a rookie, early in a season, or after an injury), can post a large number that is mostly luck. Treat finishing, penalty, and especially goalie totals with caution.</li>
+        <li>Goalie GAR and WAR depend on an xG model that doesn't know who is shooting. The xG model only knows which hand the shooter shoots with, so a goalie who faces more dangerous shooters than average, or whose team gives up more screens and passes than the model can see, gets credit or blame that isn't theirs.</li>
+        <li>GAR and WAR are counting stats. Missed games and shortened seasons lower a player's totals, so a player who was hurt has fewer chances to add goals and wins.</li>
+        <li>League totals float. Nothing pins league GAR or WAR to a fixed number, so it moves with how many players are above replacement and how lucky the goalies and shooters were that year. About 33% of skaters (those with at least 200 minutes) finish below 0 WAR (and GAR), so compare seasons using ranks and percentiles more than raw totals.</li>
+        <li>The replacement-level cutoffs are hand-picked. Moving them shifts every player's GAR and WAR.</li>
         <li>Penalties are all valued as a full power play. That is a simplification, since a minor ends early when the power play scores and overlapping penalties don't each give a full extra power play.</li>
-        <li>Empty-net and other very rare situations aren't included. Play with a goalie pulled, and any state outside the ones listed in the <a href="#rapm-model">RAPM</a> section, counts toward neither RAPM nor WAR, including empty-net goals scored and allowed.</li>
-        <li>The first five seasons use in-sample xG. Treat 2009-2010 through 2013-2014 as approximate (see the <a href="#xg-model">xG limitations</a>).</li>
-        <li>Some games are missing shift data. Four games have no or partial shift data, so they are left out of or only partly counted in WAR (see the <a href="#rapm-model">RAPM limitations</a>).</li>
+        <li>Empty-net and other very rare situations aren't included. Play with a goalie pulled, and any state outside the ones listed in the <a href="/methodologies/rapm">RAPM methodology</a>, counts toward neither RAPM nor GAR/WAR, including empty-net goals scored and allowed.</li>
+        <li>The first five seasons use in-sample xG. Treat 2009-2010 through 2013-2014 as approximate (see the <a href="/methodologies/xg">xG limitations</a>).</li>
+        <li>Some games are missing shift data. Four games have no or partial shift data, so they are left out of or only partly counted in GAR and WAR (see the <a href="/methodologies/rapm">RAPM limitations</a>).</li>
       </ul>
       </div>
-    </details>
   </div>
+
+  <div class="content-button back-link-button"><a href="/methodologies">Back to All Methodologies</a></div>
+{% endblock %}

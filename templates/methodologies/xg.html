@@ -1,3 +1,16 @@
+{% extends "base.html" %}
+
+{% block css_early %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/methodologies/docs.css') }}">
+{% endblock %}
+
+{% block title %}Expected Goals (xG) Methodology | Analytics With Avery{% endblock %}
+{% block meta_description %}How my expected goals (xG) model scores every NHL shot from its location, type, and game context, how it is validated, and its limitations.{% endblock %}
+
+{% block og_image %}https://analyticswithavery.com/static/assets/brand/share_image.png{% endblock %}
+
+{% block extra_head %}{% include "methodologies/katex_head.html" %}{% endblock %}
+
 {# A methodology table built from a CSV the xG project writes (see methodology_table in app.py): the CSV's numbers are formatted here and nothing is typed into the page #}
 {% macro csv_table(name, headers, table_class, fmt, overrides={}) %}
 {% set rows = methodology_table(name, fmt, overrides) %}
@@ -19,10 +32,32 @@
           </div>
 {% endmacro %}
 
+{# A methodology table whose rows aren't seasons (see label_table in app.py) #}
+{% macro label_csv_table(name, first_header, headers, formats) %}
+{% set rows = label_table(name, formats) %}
+          <div class="table-scroll">
+            <table class="model-stats-table">
+              <thead>
+                <tr><th>{{ first_header }}</th>{% for header in headers %}<th>{{ header }}</th>{% endfor %}</tr>
+              </thead>
+              <tbody>
+{% if rows %}{% for row in rows %}
+                <tr{% if row.total %} class="total-row"{% endif %}>
+{% for cell in row.cells %}                  <td>{{ cell }}</td>
+{% endfor %}                </tr>
+{% endfor %}{% else %}
+                <tr><td colspan="{{ headers|length + 1 }}">The data file for this table ({{ name }}.csv) hasn't been added yet.</td></tr>
+{% endif %}
+              </tbody>
+            </table>
+          </div>
+{% endmacro %}
+
+{% block content %}
+  <h1>Expected Goals (xG)</h1>
+
   <div id="xg-model" class="card-section model-panel">
-    <details class="model-details">
-      <summary><h2>Expected Goals (xG)</h2></summary>
-      <div class="model-body">
+<div class="model-body">
       <h3>What Are Expected Goals?</h3>
       <p>
         Expected goals (xG) is the probability that a given shot becomes a goal. It captures shot quality, so a breakaway and a point shot are
@@ -34,8 +69,8 @@
         attempts are not.
       </p>
       <p>
-        xG is the foundation for much of the rest of this page. <a href="#rapm-model">RAPM</a> uses the xG of every shot while a player is on
-        the ice as the thing it tries to explain, and <a href="#war-model">WAR</a> builds on RAPM while also using xG to measure finishing
+        xG is the foundation for much of the rest of this page. <a href="/methodologies/rapm">RAPM</a> uses the xG of every shot while a player is on
+        the ice as the thing it tries to explain, and <a href="/methodologies/war">WAR</a> builds on RAPM while also using xG to measure finishing
         (goals above xG), goaltending (goals saved above xG), and the value of drawing and taking penalties.
       </p>
 
@@ -133,7 +168,7 @@
       </p>
       <p>
         All six models share the same XGBoost settings, and xG is never rescaled to match the number of goals scored, so every xG value is
-        exactly what the model predicted.
+        exactly what the model predicted, apart from the flurry adjustment described below.
       </p>
       <p>
         One correction is applied before training. NHL arenas record shot locations a little differently, so each arena's shot distances are
@@ -144,6 +179,19 @@
       <p>
         Penalty shots aren't ordinary shots, so they aren't part of the training data. Each is simply given the conversion rate of the penalty
         shots in the previous five seasons instead, so the value follows the current scoring environment.
+      </p>
+      <h4>The Flurry Adjustment</h4>
+      <p>
+        A scramble in front of the net is really one scoring chance, but raw xG counts it once per rebound. A rebound here is a follow-up shot by the
+        same team within three seconds of its own shot on goal, and a run of them is a rebound chain. Every shot after the first in a chain is discounted
+        by the chance the chain had already scored: its xG is multiplied by the chance that none of the earlier shots in the chain went in (the product of
+        1 minus each earlier shot's xG). That way a chain's xG adds up to its chance of scoring at least once, which can never reach 1.00 however many rebounds pile up. A shot that isn't a
+        rebound is unchanged.
+      </p>
+      <p>
+        The adjustment is applied after the models score the shots, so the models themselves are still trained on, and their AUC and log loss are
+        still measured against, the raw per-shot probabilities (a goal is a per-shot outcome that the discounted value no longer predicts). Every xG total on this
+        site, from a player's own xG to on-ice xG, team xG, <a href="/methodologies/rapm">RAPM</a> and <a href="/methodologies/war">WAR</a>, uses the flurry-adjusted xG, and so does the calibration below.
       </p>
 
       <h3>The Model Features</h3>
@@ -236,7 +284,7 @@
         The map below shows the average xG of a 5v5 shot from each spot between the red line and the end boards, using every out-of-sample
         season from 2014-2015 through 2025-2026 and leaving blank any spot with fewer than 10 shots. It shows what the model learned about
         geometry: xG climbs steadily toward the crease and is highest straight out in front of the net, which lines up with the <a
-        href="#term-shot-danger-zones">shot danger zones</a>.
+        href="/methodologies/glossary#term-shot-danger-zones">shot danger zones</a>.
       </p>
 
       <figure class="model-figure">
@@ -251,7 +299,7 @@
         >
       </figure>
       <p>
-        One thing to keep in mind is the area behind the goal line, which looks dangerous on this map but in realit isn't nearly that dangerous.
+        One thing to keep in mind is the area behind the goal line, which looks dangerous on this map but in reality isn't nearly that dangerous.
         The NHL records a shot at the spot where the shooter was when it happened, so a wrap-around shot, which starts behind the net and ends 
         up on the goalie from close range, is logged as a shot from behind the net, and the model rates those shots highly. Few shots are taken 
         from back there, so a handful of goals can also make a spot look better than it is. In reality these shots score far less often than the 
@@ -262,7 +310,8 @@
       <p>
         AUC (area under the ROC curve) measures how well the model separates goals from non-goals, where 0.5 is no better than random and 1.0
         is perfect separation. Log loss measures how close the predicted probabilities are to what happened (lower is better), and calibration
-        is total predicted xG divided by actual goals, where 1.00 means the model predicted exactly the right number of goals. Every season
+        is total predicted xG (after the flurry adjustment) divided by actual goals, where 1.00 means the model predicted exactly the right number of goals. AUC and log loss
+        use the raw per-shot probabilities. Every season
         from 2014-2015 on is scored out of sample, and the shaded seasons mark the in-sample seasons. The charts show the three main models
         (5v5, power play, and penalty kill), while the tables include all six.
       </p>
@@ -322,14 +371,31 @@
         </div>
       </div>
 
+      <h3 id="xg-range-test">xG Range Test</h3>
+      <p>
+        A model can predict the right number of goals overall while being too high on some kinds of shots and too low on others. To check
+        for that, I grouped every out-of-sample shot (2014-2015 through 2025-2026) by its own xG value and compared each group's expected
+        goals with the goals actually scored on those shots. If the model is well calibrated, a group's goal rate should be close to its
+        average xG, and xG divided by goals should be close to 1.00. This test uses each shot's xG before the flurry adjustment, since a goal
+        is the result of a single shot.
+      </p>
+      <p class="table-title">Expected goals against actual goals by xG range</p>
+      {{ label_csv_table('xg_range_test', 'Shot xG', ['Shots', 'xG', 'Goals', 'Average xG', 'Goal Rate', 'xG / Goals'], ['integer', 'integer', 'integer', 'percent1', 'percent1', 'decimal2']) }}
+      <p>
+        The middle of the range, where most goals come from, holds up very well: every group from 0.01 to 0.20 is within 4% of its actual
+        goals, and the groups from 0.05 to 0.15 are almost exact. The model runs high at both ends. Shots from 0.20 to 0.50 scored about 10%
+        less often than predicted, and the shots under 0.01 about 18% less often than predicted, though those add up to very few goals. Over
+        all shots the model expected about 3% more goals than were scored. A range includes its lower value and not its upper one.
+      </p>
+
       <h3>Limitations and Things to Keep in Mind</h3>
       <ul class="model-list">
-        <li>Power-play xG is the weakest model. Public play-by-play has no passing or screen information, and those are what make many power-play chances dangerous, so power-play AUC has slipped from about 0.73 in 2014-2015 to about 0.67 in 2025-2026, and its calibration has run high (up to 1.15) in recent seasons.</li>
-        <li>The small models are noisy. They train on only a few hundred to a few thousand shots a season, so penalty kill calibration, for example, ranges from 0.84 to 1.12 across seasons.</li>
+        <li>Power-play xG is the weakest model. Public play-by-play has no passing or screen information, and those are what make many power-play chances dangerous, so power-play AUC has slipped from about 0.73 in 2014-2015 to about 0.67 in 2025-2026, and its calibration has run high (up to 1.13) in recent seasons.</li>
+        <li>The small models are noisy. They train on only a few hundred to a few thousand shots a season, so penalty kill calibration, for example, ranges from 0.83 to 1.11 across seasons.</li>
         <li>xG can't see passing or screens. A player who sets up good chances gets credit only through on-ice ratings, while the shooter who finishes them gets credit for beating xG, so scorers tend to rate a bit above playmakers.</li>
         <li>The model doesn't know who is shooting or in net. It only knows which hand the shooter shoots with and the goalie catches with. That is deliberate, since finishing and goaltending are measured separately, but it means xG is the chance an average shooter would score against an average goalie.</li>
         <li>Blocked shots aren't modeled, so a player or team who blocks shots well gets no xG credit for it.</li>
-        <li>Second shots in a scramble count in full. A flurry discount is used only for <a href="#rapm-model">RAPM</a>, so a player's own xG totals count every shot in a rebound chain at full value.</li>
+        <li>The flurry discount is a rule, not a model. It treats every rebound chain as one scoring chance, so a shooter who pounces on a rebound gets only the credit left over after the earlier shots, and a player's own xG is a little lower than the sum of his raw shot values.</li>
         <li>Penalty shots use a fixed value (per season) that doesn't vary by shooter, goalie, or the actual shot taken.</li>
         <li>The prior miss reason changed in 2023-2024. It carries more detail in recent seasons than in older ones (see the features above).</li>
         <li>The first five seasons are in-sample. Their xG, and anything built on it, is flattered a little, so treat 2009-2010 through 2013-2014 as a bit more descriptive than predictive.</li>
@@ -337,5 +403,7 @@
       </ul>
 
       </div>
-    </details>
   </div>
+
+  <div class="content-button back-link-button"><a href="/methodologies">Back to All Methodologies</a></div>
+{% endblock %}

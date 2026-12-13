@@ -1,16 +1,51 @@
+{% extends "base.html" %}
+
+{% block css_early %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/methodologies/docs.css') }}">
+{% endblock %}
+
+{% block title %}Regularized Adjusted Plus-Minus (RAPM) Methodology | Analytics With Avery{% endblock %}
+{% block meta_description %}How my regularized adjusted plus-minus (RAPM) model isolates each NHL player's impact on expected goals using ridge regression on shift data.{% endblock %}
+
+{% block og_image %}https://analyticswithavery.com/static/assets/brand/share_image.png{% endblock %}
+
+{% block extra_head %}{% include "methodologies/katex_head.html" %}{% endblock %}
+
+{# A methodology table built from a CSV the pipeline writes (see label_table in app.py): the CSV's numbers are formatted here and nothing is typed into the page #}
+{% macro label_csv_table(name, first_header, headers, formats) %}
+{% set rows = label_table(name, formats) %}
+          <div class="table-scroll">
+            <table class="model-stats-table">
+              <thead>
+                <tr><th>{{ first_header }}</th>{% for header in headers %}<th>{{ header }}</th>{% endfor %}</tr>
+              </thead>
+              <tbody>
+{% if rows %}{% for row in rows %}
+                <tr{% if row.total %} class="total-row"{% endif %}>
+{% for cell in row.cells %}                  <td>{{ cell }}</td>
+{% endfor %}                </tr>
+{% endfor %}{% else %}
+                <tr><td colspan="{{ headers|length + 1 }}">The data file for this table ({{ name }}.csv) hasn't been added yet.</td></tr>
+{% endif %}
+              </tbody>
+            </table>
+          </div>
+{% endmacro %}
+
+{% block content %}
+  <h1>Regularized Adjusted Plus-Minus (RAPM)</h1>
+
   <div id="rapm-model" class="card-section model-panel">
-    <details class="model-details">
-      <summary><h2>Regularized Adjusted Plus-Minus (RAPM)</h2></summary>
-      <div class="model-body">
+<div class="model-body">
       <h3>What Is RAPM?</h3>
       <p>
         Raw plus-minus has an obvious problem: it credits and blames players for everything that happens while they're on the ice, regardless
         of who else is out there. RAPM isolates each player's individual contribution using ridge regression across every stint in a season.
         Ridge regression estimates every player's effect at the same time, and the "ridge" part pulls each player toward average so linemates
         don't absorb each other's credit. It covers the 2009-2010 through 2025-2026 regular seasons. It is built from the NHL's shift charts,
-        which record who is on the ice and when, and from the xG of every shot, with roughly 300,000 to 410,000 stints in a full season. The
-        ratings produced, measured in expected goals per hour, feed <a href="#war-model">WAR</a> below. For example, Connor McDavid's Even
-        Strength Offense rating in 2025-2026 is +0.49, which means their team is estimated to have generated about 0.49 more expected goals per
+        which record who is on the ice and when, and from the xG of every shot, with roughly 330,000 to 520,000 stints in a full season. The
+        ratings produced, measured in expected goals per hour, feed <a href="/methodologies/war">WAR</a>. For example, Connor McDavid's Even
+        Strength Offense rating in 2025-2026 is +0.54, which means their team is estimated to have generated about 0.54 more expected goals per
         hour of even strength play with him on the ice than if they would have had an average player in his place, after adjusting for their
         teammates and opponents.
       </p>
@@ -18,9 +53,8 @@
       <h3>The Ridge Regression</h3>
       <h4>Building the Stints</h4>
       <p>
-        Every stint, a stretch of play where no player changes, is reconstructed from the shift charts. Shift changes recorded within one
-        second of each other are treated as one line change, because the chart logs a change's outgoing and incoming players a second or two
-        apart, which otherwise creates a flurry of very short one to three second stints with an impossible lineup.
+        Every stint, a stretch of play where no player changes, is reconstructed from the shift charts. A new stint begins whenever a player
+        steps on or off the ice, and each shift change is taken at the exact time the chart records it.
       </p>
       <h4>The Response</h4>
       <p>
@@ -31,10 +65,8 @@
         real goals are far noisier.
       </p>
       <p>
-        The xG response is flurry-adjusted: every shot after the first in a same-team rebound chain is discounted by the chance the chain had
-        already scored, because raw xG would count one scramble's single scoring chance once per rebound and over-reward whoever was on the ice
-        for flurries. Each stint's implied rate is also capped at 50 per hour so a handful of very short, high-scoring stints can't dominate
-        the fit.
+        The xG is the model's flurry-adjusted xG (see the <a href="/methodologies/xg">xG methodology</a>), so a scramble's single scoring chance isn't
+        counted once per rebound and whoever was on the ice for flurries isn't over-rewarded.
       </p>
       <h4>Context Covariates</h4>
       <p>
@@ -63,13 +95,14 @@
       <h4>The Ridge Penalty</h4>
       <p>
         Ridge is needed because linemates play together, and without it the ratings are wildly unstable. The ridge penalty shrinks every
-        player's rating toward its prior (zero, or last season's rating, below). Its strength for the player columns is fixed for each fit:
-        20.0 for even strength and 10.0 for both the power-play and penalty-kill fits. The context covariates get one fixed, much lighter
+        player's rating toward its prior (zero, or last season's rating, below). Its strength for the player columns is chosen separately for each fit and
+        each season by cross-validation: the games are split into five groups, the model is fit on four and scored on the fifth, and the
+        strength that predicts the held-out games best is used. The context covariates get one fixed, much lighter
         penalty of 1.0 through a column-scaling trick, since there are only a handful of them and they're well observed.
       </p>
 
       <h4>Separate Fits and the Six Ratings</h4>
-      <p class="table-intro">
+      <p>
         Even strength and special teams are fit as separate regressions, since power-play and penalty-kill units behave very differently from
         5v5 play. The special teams are fit twice, once from the power-play side and once from the penalty-kill side, because who is attacking
         and who is defending in the same stints are different questions. Both fits pool the rarer states in with the main one, with a pair of
@@ -97,7 +130,7 @@
       <h4>Last Season's Rating as a Starting Point</h4>
       <p>Instead of shrinking everyone toward zero, a player's rating is shrunk toward a prior built from last season's saved rating:</p>
       <p>$$ \text{prior}_{i,t} = a + b \times r_{i,t-1} $$</p>
-      <p class="table-intro">
+      <p>
         where <span>\( r_{i,t-1} \)</span> is the player's rating last season, <span>\( a \)</span> is an intercept, and <span>\( b \)</span>
         is a slope: how much of that component actually repeats from year to year. The slope is fit separately for forwards and defensemen, and
         for each of the six components, on the five seasons before the one being rated, so a season's prior never uses its own data. These are
@@ -109,18 +142,18 @@
             <tr><th>Rating</th><th>Forwards</th><th>Defensemen</th></tr>
           </thead>
           <tbody>
-            <tr><td>Even Strength Offense</td><td>0.65</td><td>0.45</td></tr>
-            <tr><td>Even Strength Defense</td><td>0.45</td><td>0.35</td></tr>
-            <tr><td>Power Play Offense</td><td>0.59</td><td>0.44</td></tr>
-            <tr><td>Power Play Defense</td><td>0.11</td><td>0.22</td></tr>
-            <tr><td>Penalty Kill Defense</td><td>0.24</td><td>0.30</td></tr>
-            <tr><td>Penalty Kill Offense</td><td>0.32</td><td>0.19</td></tr>
+            <tr><td>Even Strength Offense</td><td>0.60</td><td>0.40</td></tr>
+            <tr><td>Even Strength Defense</td><td>0.40</td><td>0.34</td></tr>
+            <tr><td>Power Play Offense</td><td>0.46</td><td>0.33</td></tr>
+            <tr><td>Power Play Defense</td><td>0.14</td><td>0.18</td></tr>
+            <tr><td>Penalty Kill Defense</td><td>0.16</td><td>0.21</td></tr>
+            <tr><td>Penalty Kill Offense</td><td>0.35</td><td>0.18</td></tr>
           </tbody>
         </table>
       </div>
       <p>
-        A slope of 0.65 means a forward's Even Strength Offense rating carries about 65% of last year's rating forward, while the Penalty Kill
-        ratings and Power Play Defense carry only 11% to 32%, which is why they are the least stable. A full, slope-of-one prior would make
+        A slope of 0.60 means a forward's Even Strength Offense rating carries about 60% of last year's rating forward, while the Penalty Kill
+        ratings and Power Play Defense carry only 14% to 35%, which is why they are the least stable. A full, slope-of-one prior would make
         ratings too sticky, since a strong year would almost never be followed by a poor one. Because each season's prior is the previous
         season's saved, already prior-informed rating, a player's history chains forward through the years. Using only last season keeps this
         simple, since the chain already carries earlier seasons forward, though I may look at a longer lookback later. The first season in the
@@ -137,16 +170,18 @@
 
       <h3>Limitations and Things to Keep in Mind</h3>
       <ul class="model-list">
-        <li>RAPM inherits xG's blind spots. It can't see certain events such as passing or screens (see the <a href="#xg-model">xG limitations</a>).</li>
+        <li>RAPM inherits xG's blind spots. It can't see certain events such as passing or screens (see the <a href="/methodologies/xg">xG limitations</a>).</li>
         <li>Players who are almost always together are hard to separate. Linemates who are almost always on the ice together can't be fully told apart, even with ridge.</li>
         <li>Ratings are rates, and low-minute players are uncertain. Players with little ice time have noisier ratings, and the ridge pulls them toward their prior.</li>
         <li>Deployment is only partly captured. How a player was used is captured only through the covariates listed above, so anything else about their role isn't adjusted for.</li>
         <li>Ratings lean on last season. They estimate current ability and are not a purely descriptive account of one season, and the 2009-2010 ratings, the first season in the data, have no prior at all, so they are noisier.</li>
         <li>Eras aren't strictly comparable. Ratings spread out more after 2021, so compare seasons using ranks and percentiles more than raw ratings.</li>
         <li>Empty-net and other very rare situations aren't included. Only 5v5, 4v4, 3v3, 5v4, 5v3, 4v3, 4v5, 3v5 and 3v4 are used, with both goalies in net, so play with a goalie pulled is left out (about 2% of ice time).</li>
-        <li>The first five seasons use in-sample xG. Treat those ratings as approximate (see the <a href="#xg-model">xG limitations</a>).</li>
+        <li>The first five seasons use in-sample xG. Treat those ratings as approximate (see the <a href="/methodologies/xg">xG limitations</a>).</li>
         <li>Three games in 2009-2010 and one in 2010-2011 are missing some shift data (the 2009-2010 games have none, and the 2010-2011 game has about a third of its ice time). They are the only games with incomplete shifts, so they have no or partial stints and are left out of or only partly counted in those seasons' RAPM and WAR, though their shots and goals still count in individual stats.</li>
       </ul>
       </div>
-    </details>
   </div>
+
+  <div class="content-button back-link-button"><a href="/methodologies">Back to All Methodologies</a></div>
+{% endblock %}

@@ -1,7 +1,21 @@
+{% extends "base.html" %}
+
+{% block css_early %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/methodologies/docs.css') }}">
+{% endblock %}
+
+{% block title %}Elo Ratings Methodology | Analytics With Avery{% endblock %}
+{% block meta_description %}How my Elo ratings update an NHL team's strength after every game, and how they are used in the team cards.{% endblock %}
+
+{% block og_image %}https://analyticswithavery.com/static/assets/brand/share_image.png{% endblock %}
+
+{% block extra_head %}{% include "methodologies/katex_head.html" %}{% endblock %}
+
+{% block content %}
+  <h1>Elo Ratings</h1>
+
   <div id="elo-model" class="card-section model-panel">
-    <details class="model-details">
-      <summary><h2>Elo Ratings</h2></summary>
-      <div class="model-body">
+<div class="model-body">
       <h3>What Is Elo?</h3>
       <p>
         A team's win-loss record alone doesn't capture the strength of the opponents it played or how close those games actually were. Elo addresses
@@ -46,7 +60,7 @@
         advantage on its own is worth an expected score of about 0.54.
       </p>
       <h4>Scoring Results</h4>
-      <p class="table-intro">
+      <p>
         Results aren't scored as a simple win/loss. Each result type is assigned a fixed value for <span>\( S_A \)</span>, so a regulation win is worth
         full credit while overtime and shootout results are worth partial credit in both directions, and the rating system reflects how close a game
         actually was, not just who won:
@@ -110,5 +124,7 @@
         <li>Home ice is one fixed value. It is the same 30 points for every team and every season.</li>
       </ul>
       </div>
-    </details>
   </div>
+
+  <div class="content-button back-link-button"><a href="/methodologies">Back to All Methodologies</a></div>
+{% endblock %}

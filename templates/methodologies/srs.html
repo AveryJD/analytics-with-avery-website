@@ -1,12 +1,26 @@
+{% extends "base.html" %}
+
+{% block css_early %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/methodologies/docs.css') }}">
+{% endblock %}
+
+{% block title %}Simple Rating System (SRS) Methodology | Analytics With Avery{% endblock %}
+{% block meta_description %}How my simple rating system (SRS) rates every NHL team by goal differential adjusted for opponents and home ice.{% endblock %}
+
+{% block og_image %}https://analyticswithavery.com/static/assets/brand/share_image.png{% endblock %}
+
+{% block extra_head %}{% include "methodologies/katex_head.html" %}{% endblock %}
+
+{% block content %}
+  <h1>Simple Rating System (SRS)</h1>
+
   <div id="srs-model" class="card-section model-panel">
-    <details class="model-details">
-      <summary><h2>Simple Rating System (SRS)</h2></summary>
-      <div class="model-body">
+<div class="model-body">
       <h3>What Is SRS?</h3>
       <p>
         SRS gives every team one rating for a season: how many goals per game better or worse than an average team it was, after adjusting for the
         opponents it played and for home ice. Put simply, it is a team's goal differential per game, adjusted for who it played and where. It solves for a whole season's worth of results all at once, so the fit isn't sensitive to which order
-        the games were played in. SRS is fit separately for every regular season from 2009-2010 through 2025-2026. For a rating that updates after every game instead, see <a href="#elo-model">Elo</a> above.
+        the games were played in. SRS is fit separately for every regular season from 2009-2010 through 2025-2026. For a rating that updates after every game instead, see <a href="/methodologies/elo">Elo</a>.
       </p>
 
       <h3>How SRS Is Calculated</h3>
@@ -23,7 +37,7 @@
       </p>
       <p>$$ \underset{R,\, H}{\arg\min} \sum_{g=1}^{n} (m_g - \hat{m}_g)^2 $$</p>
       <p>The ratings are also constrained so that the league-wide average rating <span>\( \bar{R} \)</span> is zero.</p>
-      <p class="table-intro">
+      <p>
         The final output is a single rating per team. Taking the difference between any two teams' ratings and adding the home-ice advantage gives the
         model's predicted goal margin if those two teams played each other, with <span>\( R_h \)</span> as the home team and <span>\( R_a \)</span> as
         the away team. For example, a home team rated +0.40 against an away team rated -0.20 is predicted to win by 0.40 - (-0.20) + 0.26 = 0.86 goals, using a typical
@@ -53,5 +67,7 @@
         <li>Home ice is one shared value. It is the same for every team within a season.</li>
       </ul>
       </div>
-    </details>
   </div>
+
+  <div class="content-button back-link-button"><a href="/methodologies">Back to All Methodologies</a></div>
+{% endblock %}
