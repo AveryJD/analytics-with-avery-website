@@ -8,13 +8,6 @@
 }
 
 @font-face {
-  font-family: "Nav Sub Header";
-  src: url("/static/assets/fonts/nav-sub-header.ttf") format("truetype");
-  font-weight: normal;
-  font-style: normal;
-}
-
-@font-face {
   font-family: "Main";
   src: url("/static/assets/fonts/main.ttf") format("truetype");
   font-weight: normal;
@@ -48,52 +41,51 @@
 
   --primary-purple: rgb(210, 110, 210);
 
-  --bg-page: rgb(244, 245, 248);
+  --bg-page: rgb(230, 232, 238);
   --bg-section: rgb(255, 255, 255);
-  --bg-subtle: rgb(238, 239, 244);
-  --bg-card: rgb(255, 255, 255);
 
   --text-main: rgb(18, 18, 24);
   --text-muted: rgb(96, 100, 114);
   --line: rgb(215, 218, 227);
   --border: 1px solid var(--line);
   --link: var(--primary-blue);
-  --link-visited: var(--primary-blue);
+  /* The lighter shades the nav's links and name turn to on hover */
+  --hover-blue: color-mix(in srgb, var(--primary-blue) 65%, white);
+  --hover-red: color-mix(in srgb, var(--primary-red) 65%, white);
 
   --accent-gradient: linear-gradient(90deg, var(--primary-red), var(--primary-purple), var(--primary-blue));
   --button-bg: var(--primary-blue);
 
   --main-radius: 0.75rem;
   --button-radius: 0.5rem;
-  --card-radius: 4px;
   --nav-height: 4.25rem;
   --content-width: 72rem;
   --font-main: "Main", sans-serif;
   --font-nav-title: "Nav Header", system-ui;
-  --font-nav-sub: "Nav Sub Header", system-ui;
   --font-blog: "Blog", monospace;
 
-  --box-shadow: 0 1px 2px rgba(16, 18, 30, 0.06), 0 6px 20px rgba(16, 18, 30, 0.06);
+  /* The section boxes have no shadow; the previews glow, menus and hovered blog posts use the hover shadow, and chart tooltips and pop-up lists use the popup one */
+  --popup-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
   --box-shadow-hover: 0 2px 4px rgba(16, 18, 30, 0.08), 0 10px 28px rgba(16, 18, 30, 0.14);
-  --preview-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), 0 12px 32px rgba(0, 0, 0, 0.4);
-  --preview-shadow-hover: 0 3px 8px rgba(0, 0, 0, 0.45), 0 16px 40px rgba(0, 0, 0, 0.5);
+  /* Previews and cards glow (black in both modes, stronger in dark mode so it still shows on the dark page) instead of casting a shadow: no offset, so it is even on every side */
+  --preview-shadow: 0 0 12px rgba(0, 0, 0, 0.3), 0 0 30px rgba(0, 0, 0, 0.2);
+  --preview-shadow-hover: 0 0 16px rgba(0, 0, 0, 0.5), 0 0 42px rgba(0, 0, 0, 0.32);
   --preview-hover-scale: 1.02;
 }
 
 html.dark-mode {
-  --bg-page: rgb(20, 20, 22);
-  --bg-section: rgb(32, 32, 35);
-  --bg-subtle: rgb(44, 44, 49);
-  --bg-card: rgb(39, 39, 39);
+  /* Laid out like the light theme: sections are the brightest surface and the page behind them is a little darker. Buttons, filters, tracks and
+     chips on a section use the page color */
+  --bg-page: rgb(26, 26, 28);
+  --bg-section: rgb(39, 39, 39);
 
   --text-main: rgb(244, 244, 247);
   --text-muted: rgb(160, 163, 176);
   --line: rgb(60, 60, 67);
 
-  --box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 6px 20px rgba(0, 0, 0, 0.3);
   --box-shadow-hover: 0 2px 4px rgba(0, 0, 0, 0.5), 0 10px 28px rgba(0, 0, 0, 0.45);
-  --preview-shadow: 0 2px 6px rgba(0, 0, 0, 0.6), 0 12px 32px rgba(0, 0, 0, 0.65);
-  --preview-shadow-hover: 0 3px 8px rgba(0, 0, 0, 0.7), 0 16px 40px rgba(0, 0, 0, 0.75);
+  --preview-shadow: 0 0 12px rgba(0, 0, 0, 0.6), 0 0 30px rgba(0, 0, 0, 0.5);
+  --preview-shadow-hover: 0 0 16px rgba(0, 0, 0, 0.8), 0 0 42px rgba(0, 0, 0, 0.65);
 }
 
 .project-panel .player-card,
@@ -102,23 +94,24 @@ html.dark-mode {
   box-shadow: var(--preview-shadow);
 }
 
-.project-panel .player-card:hover,
-.other-project-preview img:hover,
-.stats-preview-img:hover {
-  transform: none;
-  box-shadow: var(--preview-shadow);
-}
-
 .player-card,
-.schedule-preview,
-.plot-grid img {
+.other-project-preview img,
+.stats-preview-img {
   box-shadow: var(--preview-shadow);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
+/* The Schedule GA page's images are framed by a border, like the methodology figures, and don't react to the mouse */
+.schedule-preview,
+.plot-grid img {
+  box-shadow: none;
+  border: var(--border);
+  border-radius: var(--main-radius);
+}
+
 .player-card:hover,
-.schedule-preview:hover,
-.plot-grid img:hover {
+.other-project-preview img:hover,
+.stats-preview-img:hover {
   transform: scale(var(--preview-hover-scale));
   box-shadow: var(--preview-shadow-hover);
 }
@@ -158,6 +151,10 @@ body {
   flex-direction: column;
 }
 
+main > :last-child {
+  margin-bottom: 0;
+}
+
 main {
   width: 100%;
   max-width: var(--content-width);
@@ -188,16 +185,6 @@ main > h1 {
   text-align: center;
   padding: 0;
   margin: 2.5rem 0 1.75rem;
-}
-
-main > h1::after {
-  content: "";
-  display: block;
-  width: 4rem;
-  height: 3px;
-  margin: 0.85rem auto 0;
-  border-radius: 2px;
-  background: var(--accent-gradient);
 }
 
 main h2 {
@@ -234,7 +221,7 @@ main a:link {
 }
 
 main a:visited {
-  color: var(--link-visited);
+  color: var(--link);
   text-decoration: none;
 }
 
@@ -272,12 +259,10 @@ main [id] {
 
 .about-section,
 .socials-section,
-.x-section,
 .education-section,
 .experience-section,
 .cv-section,
 .not-found-section,
-.blog-section,
 .card-section,
 .panel {
   margin: 1.25rem 0;
@@ -285,7 +270,6 @@ main [id] {
   background-color: var(--bg-section);
   border: var(--border);
   border-radius: var(--main-radius);
-  box-shadow: var(--box-shadow);
 }
 
 .card-section {
@@ -305,6 +289,71 @@ main [id] {
   margin: 0;
 }
 
+/* Segmented toggle: buttons that switch a view, or links that switch between sibling pages (card types, stat tables and dashboards) */
+.view-toggle {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  max-width: 100%;
+  width: fit-content;
+  gap: 0.25rem;
+  margin: 1.5rem auto 1.5rem;
+  padding: 0.25rem;
+  background: var(--bg-page);
+  border: var(--border);
+  border-radius: var(--button-radius);
+}
+
+.view-toggle button,
+.view-toggle a {
+  font-family: var(--font-main);
+  font-weight: bold;
+  font-size: 1rem;
+  padding: 0.5rem 1.25rem;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  border-radius: calc(var(--button-radius) - 2px);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.view-toggle a,
+.view-toggle a:link,
+.view-toggle a:visited {
+  text-decoration: none;
+  color: var(--text-muted);
+}
+
+.view-toggle a.active {
+  color: var(--text-main);
+}
+
+.view-toggle button:hover,
+.view-toggle a:hover,
+.view-toggle a.active:hover {
+  color: var(--text-main);
+}
+
+.view-toggle button.active,
+.view-toggle a.active {
+  background: var(--bg-section);
+  color: var(--text-main);
+  border-color: var(--line);
+  box-shadow: 0 1px 2px rgba(16, 18, 30, 0.1);
+}
+
+/* A toggle sitting on the page itself (not inside a section) flips its colours, like the buttons do */
+.card-type-toggle,
+.stats-mode-link {
+  background: var(--bg-section);
+}
+
+.card-type-toggle a.active,
+.stats-mode-link a.active {
+  background: var(--bg-page);
+}
+
 .back-link-button {
   margin-bottom: 1.25rem;
 }
@@ -320,9 +369,9 @@ main [id] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0.55rem 1rem;
+  padding: 0.55rem 0.7rem;
   color: var(--text-main);
-  background-color: transparent;
+  background-color: var(--bg-page);
   border: 1px solid var(--line);
   border-radius: var(--button-radius);
   margin: 0.5rem 0;
@@ -330,28 +379,16 @@ main [id] {
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
-.coming-soon-badge {
-  text-align: center;
-  font-size: 1rem;
-  font-weight: bold;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.7rem 1.4rem;
-  color: var(--text-muted);
-  background: var(--bg-subtle);
-  border: var(--border);
-  border-radius: var(--button-radius);
-  margin: 0.5rem 0;
-  cursor: default;
-}
-
 .content-button a:hover,
 .generate-button:hover {
   color: var(--text-main);
   text-decoration: none;
-  background-color: var(--bg-subtle);
   border-color: var(--text-muted);
+}
+
+/* Buttons sit on a section (a lighter surface) and are darker than it; the back links sit on the page itself, so they are lighter */
+.back-link-button a {
+  background-color: var(--bg-section);
 }
 
 .content-button a:link,
@@ -404,7 +441,7 @@ main [id] {
   justify-content: center;
   z-index: 10;
   border-radius: var(--main-radius);
-  background-color: var(--bg-card);
+  background-color: var(--bg-section);
 }
 
 .spinner-ring {

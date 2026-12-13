@@ -1,43 +1,5 @@
 /* ==================== METHODOLOGIES PAGE: GLOSSARY AND COLLAPSIBLE MODEL WRITE-UPS ==================== */
 
-.view-toggle {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  max-width: 100%;
-  width: fit-content;
-  gap: 0.25rem;
-  margin: 1.5rem auto 1.5rem;
-  padding: 0.25rem;
-  background: var(--bg-subtle);
-  border: var(--border);
-  border-radius: var(--button-radius);
-}
-
-.view-toggle button {
-  font-family: var(--font-main);
-  font-weight: bold;
-  font-size: 1rem;
-  padding: 0.5rem 1.25rem;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--text-muted);
-  border-radius: calc(var(--button-radius) - 2px);
-  cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.view-toggle button:hover {
-  color: var(--text-main);
-}
-
-.view-toggle button.active {
-  background: var(--bg-section);
-  color: var(--text-main);
-  border-color: var(--line);
-  box-shadow: 0 1px 2px rgba(16, 18, 30, 0.1);
-}
-
 /* Toggleable groups: a flat underline tab bar on top and a thin rule underneath mark where the group starts and ends */
 
 .model-tabs {
@@ -79,24 +41,6 @@
   margin-bottom: 0;
 }
 
-.glossary-category {
-  margin-top: 2.5rem;
-}
-
-.glossary-category:first-child {
-  margin-top: 0;
-}
-
-#goalie-explanation {
-  margin-top: 2.5rem;
-}
-
-.glossary-category h3 {
-  text-align: left;
-  padding-bottom: 0.5rem;
-  margin-bottom: 0.25rem;
-}
-
 .glossary-grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -106,7 +50,7 @@
 }
 
 .glossary-term {
-  background-color: var(--bg-card);
+  background-color: var(--bg-section);
   border: var(--border);
   border-radius: var(--main-radius);
   padding: 1rem 1.25rem;
@@ -126,12 +70,6 @@
   overflow-x: auto;
 }
 
-.model-steps {
-  text-align: left;
-  margin: 0.5rem 0 1.5rem;
-  padding-left: 1.5rem;
-}
-
 .model-list {
   text-align: left;
   margin: 0.5rem 0 1.25rem;
@@ -141,6 +79,11 @@
 .model-body h3 {
   text-align: left;
   margin-top: 2rem;
+}
+
+/* The first heading sits as far below the top of its section as the headings on the other pages */
+.model-body > h3:first-child {
+  margin-top: 0;
 }
 
 .model-body h4 {
@@ -157,12 +100,11 @@
   margin-top: 0;
 }
 
-/* ----- Glossary: search + one dropdown per group ----- */
+/* Glossary: search + one dropdown per group */
 
 .glossary-search-row {
   display: flex;
-  align-items: center;
-  gap: 1rem;
+  justify-content: center;
   margin: 1rem 0 0.5rem;
 }
 
@@ -173,7 +115,7 @@
   font-family: var(--font-main);
   font-size: 1rem;
   color: var(--text-main);
-  background-color: var(--bg-card);
+  background-color: var(--bg-page);
   border: var(--border);
   border-radius: var(--button-radius);
 }
@@ -181,13 +123,6 @@
 .glossary-search:focus-visible {
   outline: 2px solid var(--link);
   outline-offset: 2px;
-}
-
-.glossary-total,
-.glossary-count {
-  font-size: 0.85rem;
-  font-weight: normal;
-  color: var(--text-muted);
 }
 
 .glossary-empty {
@@ -246,7 +181,6 @@
   border-right: 2px solid var(--text-muted);
   border-bottom: 2px solid var(--text-muted);
   transform: translateY(-2px) rotate(45deg);
-  transition: transform 0.2s ease;
 }
 
 .glossary-group[open] > summary::after {
@@ -290,11 +224,6 @@
   border: var(--border);
 }
 
-.model-figure--narrow img {
-  max-width: 36rem;
-  width: 100%;
-}
-
 /* The xG charts don't need the full card width, so cap them a bit smaller (still scaling down on narrow screens) */
 
 #xg-model .model-figure img {
@@ -318,17 +247,6 @@
 
 .glossary-term .model-figure--uniform img {
   max-width: min(100%, 36rem);
-}
-
-.model-figure-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  gap: 1.5rem;
-  align-items: start;
-}
-
-.model-figure-row .model-figure {
-  margin: 1.5rem 0 0;
 }
 
 .model-stats-table.model-feature-table {
@@ -357,7 +275,7 @@
 }
 
 .model-stats-table.model-feature-table th.feature-group-label {
-  background-color: var(--bg-subtle);
+  background-color: var(--bg-section);
 }
 
 .model-feature-table .feature-group-label span {
@@ -365,12 +283,6 @@
   writing-mode: vertical-rl;
   transform: rotate(180deg);
   white-space: nowrap;
-}
-
-@media (max-width: 900px) {
-  .model-figure-row {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 .model-decisions-table {
@@ -397,17 +309,22 @@
 }
 
 .model-stats-table .in-sample-row td {
-  background-color: var(--bg-subtle);
+  background-color: var(--bg-section);
   color: var(--text-muted);
   font-style: italic;
 }
 
 .model-stats-table .total-row td {
-  background-color: var(--bg-subtle);
+  background-color: var(--bg-page);
 }
 
 .model-stats-table {
-  border-collapse: collapse;
+  /* Drawn like the NHL stat tables: one border around the whole table with rounded corners, and lines between the cells */
+  border-collapse: separate;
+  border-spacing: 0;
+  border: var(--border);
+  border-radius: var(--button-radius);
+  overflow: hidden;
   width: 100%;
   min-width: 36rem;
   margin: 1.5rem 0 0.5rem;
@@ -419,20 +336,43 @@
   margin: 0.5rem 0 1.5rem;
 }
 
+/* The cells can wrap so a table with a long description column fits its section instead of scrolling sideways */
+.model-stats-table.results-value-table td,
+.model-stats-table.results-value-table th {
+  white-space: normal;
+}
+
 .model-stats-table td,
 .model-stats-table th {
   padding: 0.5rem 0.75rem;
-  border: var(--border);
+  border: 0;
+  border-right: var(--border);
+  border-bottom: var(--border);
   white-space: nowrap;
 }
 
+/* The table's own border is the last line on the right and at the bottom */
+.model-stats-table tr > :last-child {
+  border-right: 0;
+}
+
+.model-stats-table tbody tr:last-child > td,
+.model-stats-table tbody tr:last-child > th {
+  border-bottom: 0;
+}
+
 .model-stats-table td {
-  background-color: var(--bg-card);
+  background-color: var(--bg-section);
 }
 
 .model-stats-table th {
   font-weight: bold;
   background-color: var(--bg-section);
+}
+
+/* The column titles sit on the page's own background */
+.model-stats-table thead th {
+  background-color: var(--bg-page);
 }
 
 /* The three xG results-by-season tables share one layout so their number columns line up from table to table */
@@ -538,7 +478,6 @@
   border-right: 3px solid var(--text-muted);
   border-bottom: 3px solid var(--text-muted);
   transform: translateY(-2px) rotate(45deg);
-  transition: transform 0.2s ease;
 }
 
 .model-details[open] > summary::after {
@@ -547,8 +486,6 @@
 
 .model-details[open] > summary {
   margin-bottom: 1rem;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid var(--line);
 }
 
 @media (max-width: 768px) {

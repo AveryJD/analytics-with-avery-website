@@ -35,7 +35,7 @@
 .card-preview img:hover {
   z-index: 10;
   transform: scale(1.02) translateX(var(--x, 0)) translateY(var(--y, 0)) rotate(var(--r, 0deg));
-  box-shadow: var(--box-shadow-hover);
+  box-shadow: var(--preview-shadow-hover);
 }
 
 .card-preview img:nth-child(1):hover { --x: -24cqw; --y: 1.1cqw; --r: -8deg; }
@@ -79,7 +79,7 @@
   font-size: 0.85rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--text-muted);
+  color: var(--text-main);
 }
 
 .filters-row select {
@@ -92,7 +92,7 @@
   text-align: center;
   text-align-last: center;
   font-size: 1.05rem;
-  background-color: var(--bg-card);
+  background-color: var(--bg-page);
   color: var(--text-main);
   cursor: pointer;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
@@ -145,6 +145,71 @@
   aspect-ratio: 4 / 5;
 }
 
+/* A team card turns over horizontally to its lineup card (both are 4:5) */
+.filter-form .player-card.card-flip {
+  overflow: visible;   /* clipping here would flatten the turn */
+  perspective: 2000px;
+  margin-bottom: 0.5rem;
+  cursor: pointer;
+}
+
+/* The shadow belongs to the faces, so it turns with the card instead of staying behind as a still frame */
+.filter-form .player-card.card-flip,
+.filter-form .player-card.card-flip:hover {
+  box-shadow: none;
+}
+
+.card-flip:hover .card-face {
+  box-shadow: var(--preview-shadow-hover);
+}
+
+.card-flip:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 4px;
+}
+
+.card-flip-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.7s cubic-bezier(0.45, 0.05, 0.35, 1);
+  will-change: transform;
+}
+
+.card-flip.flipped .card-flip-inner {
+  transform: rotateY(180deg);
+}
+
+.card-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: var(--main-radius);
+  box-shadow: var(--preview-shadow);
+  transition: box-shadow 0.2s ease;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+
+.card-face-back {
+  transform: rotateY(180deg);
+}
+
+/* The face turned away takes no clicks, so clicking and "Save image" always reach the card being shown */
+.card-face-back,
+.card-flip.flipped .card-face-front {
+  pointer-events: none;
+}
+
+.card-flip.flipped .card-face-back {
+  pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-flip-inner { transition: none; }
+}
+
 .player-card img {
   display: block;
   width: 100%;
@@ -168,7 +233,7 @@
   .card-preview img:hover {
     z-index: 10;
     transform: scale(1.02) translateX(var(--x, 0)) translateY(var(--y, 0)) rotate(var(--r, 0deg));
-    box-shadow: var(--box-shadow-hover);
+    box-shadow: var(--preview-shadow-hover);
   }
 
   .card-preview img:nth-child(1):hover { --x: -17cqw; --y: 0.7cqw; --r: -7deg; }
@@ -224,7 +289,7 @@
   .card-preview img:hover {
     z-index: 10;
     transform: scale(1.02) translateX(var(--x, 0)) translateY(var(--y, 0)) rotate(var(--r, 0deg));
-    box-shadow: var(--box-shadow-hover);
+    box-shadow: var(--preview-shadow-hover);
   }
 
   .card-preview img:nth-child(1):hover { --x: -11cqw; --y: 0.35cqw; --r: -5deg; }
@@ -289,7 +354,7 @@ html.dark-mode .guide-card-img-dark {
   padding: 1rem 1.25rem;
   border: var(--border);
   border-radius: var(--main-radius);
-  background: var(--bg-card);
+  background: var(--bg-section);
 }
 
 .guide-card-note + .guide-card-note {
@@ -346,10 +411,14 @@ html.dark-mode .guide-card-img-dark {
   padding: 0.5rem 1rem;
   border: var(--border);
   border-radius: var(--button-radius);
-  background: var(--bg-card);
+  background: var(--bg-page);
   color: var(--text-main);
   font: inherit;
   cursor: pointer;
+}
+
+.guide-card-tab:hover {
+  border-color: var(--text-muted);
 }
 
 .guide-card-tab[aria-selected="true"] {
@@ -390,7 +459,7 @@ html.dark-mode .guide-card-img-dark {
   padding: 1rem 1.25rem;
   border: var(--border);
   border-radius: var(--main-radius);
-  background: var(--bg-card);
+  background: var(--bg-section);
   text-align: left;
 }
 

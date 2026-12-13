@@ -1,50 +1,9 @@
 /* ==================== BLOG LIST AND BLOG POST PAGES ==================== */
 
-.blog-section h4 {
-  margin: 0rem;
-  text-align: center;
-}
-
-.blog-section p {
-  margin: 0rem;
-  padding-top: 0.6rem;
-}
-
-.blog-section a {
-  text-decoration: none;
-}
-
-.blog-section .content-button,
-.x-section .content-button {
-  margin-top: 1.25rem;
-}
-
-.newest-post,
-.featured-project,
-.social-post {
-  position: relative;
-  overflow: hidden;
-  background-color: var(--bg-section);
-  border: var(--border);
-  border-radius: var(--main-radius);
-  padding: 1.25rem 1.5rem;
-  margin-top: 1rem;
-  box-shadow: var(--box-shadow);
-}
-
-.featured-project + .horizontal-buttons {
-  margin-top: 1.25rem;
-}
-
-.featured-project + .featured-project {
-  margin-top: 1.5rem;
-}
-
 .blog-post {
   font-family: var(--font-blog);
   background-color: var(--bg-section);
   border: var(--border);
-  box-shadow: var(--box-shadow);
   margin: 1.25rem 0;
   padding: 3rem 5%;
   text-align: center;
@@ -73,7 +32,7 @@
 }
 
 .blog-text p {
-  font-size: 1.2rem;
+  font-size: 1rem;
 }
 
 .blog-text h1 {
@@ -105,7 +64,11 @@
 }
 
 .blog-text table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: var(--border);
+  border-radius: var(--button-radius);
+  overflow: hidden;
   width: 100%;
   margin: 1rem 0;
   font-size: 0.8rem;
@@ -115,14 +78,26 @@
 
 .blog-text table td {
   padding: 0.3rem;
-  background-color: var(--bg-card);
-  border: var(--border);
+  background-color: var(--bg-section);
+  border: 0;
+  border-right: var(--border);
+  border-bottom: var(--border);
 }
 
 .blog-text table th {
   font-weight: bold;
   background-color: var(--bg-section);
-  border: var(--border);
+  border: 0;
+  border-right: var(--border);
+  border-bottom: var(--border);
+}
+
+.blog-text table tr > :last-child {
+  border-right: 0;
+}
+
+.blog-text table tr:last-child > td {
+  border-bottom: 0;
 }
 
 .blog-image {
@@ -267,13 +242,11 @@
   background-color: var(--bg-section);
   border: var(--border);
   border-radius: var(--main-radius);
-  box-shadow: var(--box-shadow);
-  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+  transition: border-color 0.15s ease;
 }
 
 .post-list-item:hover {
   border-color: var(--text-muted);
-  box-shadow: var(--box-shadow-hover);
 }
 
 /* The title link stretches over the whole card so the entire post is clickable */
@@ -305,7 +278,7 @@
   display: block;
   aspect-ratio: 1;
   overflow: hidden;
-  background-color: var(--bg-subtle);
+  background-color: var(--bg-page);
   border: var(--border);
   border-radius: calc(var(--main-radius) - 0.25rem);
 }

@@ -51,35 +51,6 @@ html.dark-mode .socials-icon {
   pointer-events: auto;
 }
 
-.x-section {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.socials-posts-container {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: flex-start;
-  gap: 1.5rem;
-  width: 100%;
-}
-
-.social-post {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  flex: 1 1 20rem;
-  width: 100%;
-  max-width: 540px;
-  margin-top: 0;
-}
-
-.social-post iframe {
-  max-width: 100%;
-}
-
 .education-section {
   display: flow-root;
 }
@@ -165,21 +136,6 @@ html.dark-mode .socials-icon {
 
 .cv-section p {
   text-align: left;
-}
-
-.download-link {
-  display: inline-block;
-  transition: transform 0.2s ease, opacity 0.2s ease;
-}
-
-.download-link:hover {
-  transform: scale(1.1);
-  opacity: 0.8;
-}
-
-.download-image {
-  width: 3rem;
-  height: 3rem;
 }
 
 .cv-image {

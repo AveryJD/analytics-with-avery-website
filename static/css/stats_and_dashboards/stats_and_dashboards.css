@@ -1,0 +1,2016 @@
+/* ==================== STATS DASHBOARD (TABULATOR TABLES, FILTERS, CHARTS) ==================== */
+
+.stats-panel {
+  padding: 1.25rem;
+}
+
+.stats-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 0.75rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.stats-filters > div,
+.stats-filter-row > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.stats-filters label {
+  font-weight: bold;
+  font-size: 0.85rem;
+  letter-spacing: 0.02em;
+  color: var(--text-main);
+}
+
+.stats-filters select,
+.stats-filters input {
+  font-family: var(--font-main);
+  padding: 0.5rem 0.7rem;
+  border-radius: var(--button-radius);
+  border: var(--border);
+  background-color: var(--bg-page);
+  color: var(--text-main);
+  font-size: 0.95rem;
+  width: 100%;
+}
+
+.stats-filters select:focus-visible,
+.stats-filters input:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 1px;
+}
+
+.stats-status {
+  margin: 0.25rem 0 0.5rem;
+  color: var(--text-main);
+  font-size: 0.9rem;
+}
+
+.stats-note[hidden] {
+  display: none;
+}
+
+.stats-note {
+  margin: 0.75rem 0 0;
+  color: var(--text-main);
+  font-size: 0.85rem;
+}
+
+/* The tables scroll without showing scroll bars */
+.stats-table .tabulator-tableholder {
+  scrollbar-width: none;
+}
+
+.stats-table .tabulator-tableholder::-webkit-scrollbar {
+  display: none;
+}
+
+/* Tabulator re-skinned with the site's variables so it follows light/dark mode */
+
+.stats-table.tabulator {
+  background-color: var(--bg-section);
+  border: var(--border);
+  border-radius: var(--button-radius);
+  font-family: var(--font-main);
+  font-size: 0.85rem;
+  color: var(--text-main);
+}
+
+.stats-table .tabulator-header {
+  background-color: var(--bg-page);
+  color: var(--text-main);
+  border-bottom: var(--border);
+}
+
+.stats-table .tabulator-header .tabulator-col {
+  background-color: var(--bg-page);
+  border-right: var(--border);
+}
+
+.stats-table .tabulator-header .tabulator-col .tabulator-header-filter input {
+  background-color: var(--bg-page);
+  color: var(--text-main);
+  border: var(--border);
+  border-radius: 4px;
+}
+
+.stats-table .tabulator-tableholder .tabulator-table {
+  background-color: var(--bg-section);
+  color: var(--text-main);
+}
+
+.stats-table .tabulator-row {
+  background-color: var(--bg-section);
+  border-bottom: var(--border);
+  color: var(--text-main);
+}
+
+.stats-table .tabulator-row.tabulator-row-even {
+  background-color: var(--bg-section);
+}
+
+.stats-table .tabulator-row .tabulator-cell {
+  border-right: var(--border);
+}
+
+.stats-table .tabulator-row .tabulator-frozen {
+  background-color: inherit;
+}
+
+.stats-table .tabulator-placeholder .tabulator-placeholder-contents {
+  color: var(--text-main);
+}
+
+/* The career row under a player's or goalie's season table */
+.stats-table .tabulator-calcs-holder,
+.stats-table .tabulator-calcs-holder .tabulator-row,
+.stats-table .tabulator-calcs-holder .tabulator-row .tabulator-cell {
+  background-color: var(--bg-page);
+  color: var(--text-main);
+}
+
+.tabulator.stats-table .tabulator-calcs-holder {
+  background-color: var(--bg-page);
+  border-top: var(--border);
+}
+
+.stats-table .tabulator-calcs-holder .tabulator-cell {
+  font-weight: bold;
+}
+
+/* The totals row's background carries on past the last column of a narrow table */
+.tabulator.stats-table .tabulator-footer,
+.tabulator.stats-table .tabulator-footer .tabulator-calcs-holder {
+  background-color: var(--bg-page) !important; /* Tabulator marks its own colour important */
+}
+
+/* The tabs are links, and the page's link colours (blue, and a different blue once visited) would win over the rules below: keep the tab text the
+   theme's text colour (white in dark mode, black in light) whether or not the link has been visited, and white on the picked tab's fill */
+.stats-tabs a:link,
+.stats-tabs a:visited,
+.stats-tabs a:hover,
+.stats-tabs label {
+  color: var(--text-main);
+}
+
+.stats-tabs a.active:link,
+.stats-tabs a.active:visited,
+.stats-tabs a.active:hover {
+  color: #fff;
+}
+
+/* The kind tabs (Skaters, Goalies, Lines, Teams) are left-aligned above the filters, drawn like the Individual / On-Ice / WAR / Bios segmented control */
+.stats-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  width: fit-content;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+}
+
+.stats-tabs a,
+.stats-tabs label {
+  box-sizing: border-box;
+  padding: 0.45rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--button-radius);
+  background-color: var(--bg-page);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+  font-size: 0.9rem;
+  letter-spacing: normal; /* the filters' labels are spaced out, which would make the label tabs wider than the link tabs */
+  font-weight: bold;
+  color: var(--text-main);
+  text-decoration: none;
+}
+
+.stats-tabs label {
+  cursor: pointer;
+}
+
+.stats-tabs a:hover,
+.stats-tabs label:hover {
+  text-decoration: none;
+  border-color: var(--text-muted);
+}
+
+/* On the dashboards the tabs are labels for the kind buttons in the filters, so the picked one is found with :has */
+body:has(input[name="kind"][value="skaters"]:checked) .stats-tabs label[data-kind="skaters"],
+body:has(input[name="kind"][value="goalies"]:checked) .stats-tabs label[data-kind="goalies"],
+body:has(input[name="kind"][value="lines"]:checked) .stats-tabs label[data-kind="lines"],
+body:has(input[name="kind"][value="teams"]:checked) .stats-tabs label[data-kind="teams"],
+.stats-tabs a.active {
+  background-color: var(--button-bg);
+  border-color: var(--button-bg);
+  color: #fff;
+}
+
+.stats-panel h2 {
+  margin: 1.25rem 0 0.5rem;
+}
+
+.stats-filters-wide {
+  grid-column: span 2;
+}
+
+/* A team's logo with its full name to the right (the teams and standings tables) */
+
+.team-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.team-link:hover span:last-child {
+  text-decoration: underline;
+}
+
+/* Team logos in the stats tables (the dark variant shows in dark mode) */
+
+.team-logos {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+/* Teams shown as their abbreviations (the Teams section's Names choice) */
+.team-name-text {
+  font-weight: normal;
+  font-size: 0.85rem;
+}
+
+.team-logos:has(.team-name-text) {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.team-logos a {
+  color: var(--text-main);
+  text-decoration: none;
+}
+
+.team-logos a:hover .team-name-text {
+  text-decoration: underline;
+}
+
+.stats-toggle-option[hidden] {
+  display: none;
+}
+
+.team-logo img {
+  display: block;
+  height: 1.4rem;
+  width: auto;
+}
+
+.team-logo .team-logo-dark,
+html.dark-mode .team-logo .team-logo-light {
+  display: none;
+}
+
+html.dark-mode .team-logo .team-logo-dark {
+  display: block;
+}
+
+.stats-filters select {
+  font-size: 0.82rem;
+  padding-left: 0.55rem;
+  padding-right: 0.3rem;
+}
+
+/* The message for a table with no rows sits at the top of the first column, wrapped to that column's width, instead of
+   being centered across the table */
+
+.tabulator.stats-table .tabulator-tableholder .tabulator-placeholder {
+  align-items: flex-start;
+  justify-content: flex-start;
+}
+
+.tabulator.stats-table .tabulator-tableholder .tabulator-placeholder .tabulator-placeholder-contents {
+  box-sizing: border-box;
+  width: var(--stats-first-column, 170px);
+  padding: 0.9rem 0.75rem;
+  text-align: left;
+  font-size: 0.95rem;
+  white-space: normal;
+}
+
+/* Table column headers follow the site's light and dark theme. These selectors are more specific than Tabulator's own
+   stylesheet, which loads after this one and would otherwise keep its default gray headers. */
+
+.tabulator.stats-table .tabulator-header,
+.tabulator.stats-table .tabulator-header .tabulator-col {
+  background-color: var(--bg-page);
+  color: var(--text-main);
+}
+
+.tabulator.stats-table .tabulator-header {
+  border-bottom: var(--border);
+}
+
+.tabulator.stats-table .tabulator-header .tabulator-col {
+  border-right: var(--border);
+}
+
+/* Sortable columns show a faded up triangle over a faded down triangle. Tabulator draws one
+   triangle from the arrow's borders (with more specific selectors), so those are removed and both triangles are drawn here */
+
+.tabulator.stats-table .tabulator-header .tabulator-col .tabulator-col-content .tabulator-col-sorter .tabulator-arrow {
+  position: relative;
+  width: 10px;
+  height: 12px;
+  border: 0 !important;
+}
+
+.tabulator.stats-table .tabulator-header .tabulator-col .tabulator-col-content .tabulator-col-sorter .tabulator-arrow::before,
+.tabulator.stats-table .tabulator-header .tabulator-col .tabulator-col-content .tabulator-col-sorter .tabulator-arrow::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  opacity: 0.45;
+}
+
+.tabulator.stats-table .tabulator-header .tabulator-col .tabulator-col-content .tabulator-col-sorter .tabulator-arrow::before {
+  top: 0;
+  border-bottom: 5px solid var(--text-muted);
+}
+
+.tabulator.stats-table .tabulator-header .tabulator-col .tabulator-col-content .tabulator-col-sorter .tabulator-arrow::after {
+  bottom: 0;
+  border-top: 5px solid var(--text-muted);
+}
+
+/* The sorted column shows just one full triangle, centred, pointing the way it is sorted */
+
+.tabulator.stats-table .tabulator-header .tabulator-col[aria-sort="ascending"] .tabulator-col-content .tabulator-col-sorter .tabulator-arrow::after,
+.tabulator.stats-table .tabulator-header .tabulator-col[aria-sort="descending"] .tabulator-col-content .tabulator-col-sorter .tabulator-arrow::before {
+  display: none;
+}
+
+.tabulator.stats-table .tabulator-header .tabulator-col[aria-sort="ascending"] .tabulator-col-content .tabulator-col-sorter .tabulator-arrow::before,
+.tabulator.stats-table .tabulator-header .tabulator-col[aria-sort="descending"] .tabulator-col-content .tabulator-col-sorter .tabulator-arrow::after {
+  left: -1px;
+  border-left-width: 6px;
+  border-right-width: 6px;
+  opacity: 1;
+}
+
+.tabulator.stats-table .tabulator-header .tabulator-col[aria-sort="ascending"] .tabulator-col-content .tabulator-col-sorter .tabulator-arrow::before {
+  top: 3px;
+  border-bottom: 6px solid var(--text-main);
+}
+
+.tabulator.stats-table .tabulator-header .tabulator-col[aria-sort="descending"] .tabulator-col-content .tabulator-col-sorter .tabulator-arrow::after {
+  bottom: 3px;
+  border-top: 6px solid var(--text-main);
+}
+
+/* The team logos are centred in the All Seasons tables on player, goalie, and team pages (the heading stays left-aligned) */
+
+/* The minimum filter is a choice of which minimum (games played or time on ice) next to its number */
+
+.stats-min-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.stats-min-row .stats-toggle {
+  gap: 0.35rem; /* the same toggle-to-toggle gap as every other stacked choice */
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.stats-min-row input[type="number"] {
+  flex: 0 0 5.5rem;
+  width: 5.5rem; /* a set width, not the 100% of every filter input: Safari sizes the Minimum field from the input's default width otherwise, which left a wide gap after it */
+  min-width: 0;
+}
+
+/* The unit after the number follows the picked toggle: games for games played, minutes for time on ice */
+
+.stats-min-unit {
+  min-width: 3.6rem; /* as wide as "Minutes", so picking Time on Ice doesn't widen the Minimum field and push the rest over */
+  color: var(--text-main);
+  font-size: 0.85rem;
+  font-weight: normal;
+  letter-spacing: 0;
+}
+
+.stats-min-row:has(input[value="gp"]:checked) .stats-min-unit::after {
+  content: "Games";
+}
+
+.stats-min-row:has(input[value="toi"]:checked) .stats-min-unit::after {
+  content: "Minutes";
+}
+
+/* A choice between two options drawn as dots, in place of a dropdown: the picked option has a filled dot */
+
+.stats-filter-label {
+  font-weight: bold;
+  font-size: 0.85rem;
+  letter-spacing: 0.02em;
+  color: var(--text-main);
+}
+
+.stats-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.7rem;
+}
+
+.stats-toggle--stack {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+}
+
+.stats-filters .stats-toggle-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  font-weight: normal;
+  letter-spacing: 0;
+  color: var(--text-main);
+  cursor: pointer;
+}
+
+.stats-filters .stats-toggle-option input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.stats-toggle-dot {
+  flex: none;
+  box-sizing: border-box;
+  width: 0.95rem;
+  height: 0.95rem;
+  border: 2px solid var(--text-muted);
+  border-radius: 50%;
+}
+
+.stats-toggle-option input:checked + .stats-toggle-dot {
+  border-color: var(--text-main);
+  background: radial-gradient(circle, var(--text-main) 42%, transparent 48%);
+}
+
+.stats-toggle-option input:focus-visible + .stats-toggle-dot {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+
+/* Filters that only apply to some stat types (the WAR table choice, the bios' country and units) stay hidden until they do */
+
+.stats-filters [hidden] { display: none; }
+
+/* Standings: group headings take the table's theme */
+
+.tabulator.stats-table .tabulator-group { background: var(--bg-page); color: var(--text-main); border-bottom: 1px solid var(--line); }
+
+.tabulator.stats-table .tabulator-row.standings-playoff-line { border-bottom: 2px solid var(--primary-purple); }
+
+/* Hover colors follow the site's theme. Tabulator's own stylesheet loads after this one and sets light grays on hover, so these
+   selectors are at least as specific as its own (and the same in light and dark mode, since they use the theme's variables). */
+
+.tabulator.stats-table .tabulator-row:hover,
+.tabulator.stats-table .tabulator-row.tabulator-selectable:hover {
+  background-color: var(--bg-page);
+}
+
+.tabulator.stats-table .tabulator-row.tabulator-group:hover {
+  background-color: var(--bg-page);
+}
+
+.tabulator.stats-table .tabulator-header .tabulator-col:hover,
+.tabulator.stats-table .tabulator-header .tabulator-col.tabulator-sortable:hover,
+.tabulator.stats-table .tabulator-header .tabulator-col.tabulator-sortable.tabulator-col-sorter-element:hover {
+  background-color: var(--bg-page);
+}
+
+/* The CSV download button, centered under the table */
+.stats-download-row {
+  display: flex;
+  justify-content: center;
+  margin: 0.9rem 0 0.25rem;
+}
+
+.stats-download {
+  padding: 0.35rem 0.9rem;
+  border: var(--border);
+  border-radius: var(--button-radius);
+  background-color: var(--bg-page);
+  color: var(--text-main);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.stats-download:hover,
+.stats-more-toggle:hover,
+.stats-reset-button:hover,
+.stats-columns-button:hover,
+.stats-columns-preset:hover {
+  border-color: var(--text-muted);
+}
+
+.stats-download:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 1px;
+}
+
+/* The bio on a skater's or goalie's page: label and value pairs in a grid, with the awards list across the full width */
+
+.stats-bio {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.9rem 1.5rem;
+  margin: 0 0 1.5rem;
+}
+
+.stats-bio dt {
+  margin-bottom: 0.15rem;
+  font-size: 0.85rem;
+  font-weight: bold;
+  color: var(--text-main);
+}
+
+.stats-bio dd {
+  margin: 0;
+}
+
+.stats-bio-wide {
+  grid-column: 1 / -1;
+}
+
+.stats-bio-awards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stats-bio-awards li {
+  font-size: inherit;
+}
+
+@media (max-width: 700px) {
+  .stats-bio {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* The filters on the table pages, in groups: the stat type on top, then who and when, how much, and how it is shown,
+   with the search and the row count just above the table */
+
+.stats-filters.stats-controls {
+  display: block;
+}
+
+.stats-filter-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 0.75rem 1rem;
+  margin-bottom: 0.9rem;
+  align-items: start;
+}
+
+/* The tabs (left) and the stat type (right) share the top row, each under a small title */
+
+.stats-filters .stats-topbar {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: flex-start;
+  gap: 0.5rem 1.5rem;
+  margin-bottom: 1.7rem;
+}
+
+.stats-topgroup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  align-items: flex-start;
+}
+
+.stats-topgroup--end {
+  align-items: flex-start;
+}
+
+.stats-group-title {
+  font-weight: bold;
+  font-size: 0.85rem;
+  letter-spacing: 0.02em;
+  color: var(--text-main);
+}
+
+.stats-topbar .stats-tabs,
+.stats-filters .stats-topbar .stats-segmented {
+  margin: 0;
+}
+
+/* The stat type as a segmented control, like tabs for the table's contents */
+
+.stats-filters .stats-segmented {
+  display: inline-flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+/* A segmented control on its own (the player and team pages) is as wide as its buttons, not the whole row */
+
+.stats-filters:not(form) > .stats-segmented {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+.stats-filters .stats-segment {
+  position: relative;
+  cursor: pointer;
+}
+
+.stats-filters .stats-segment input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* The four line type options are long, so their buttons are a little tighter to fit beside the tabs */
+.stats-filters .stats-topgroup--end .stats-segmented[aria-labelledby="stats-line-type-title"] .stats-segment span {
+  padding: 0.45rem 0.8rem;
+  font-size: 0.85rem;
+}
+
+.stats-filters .stats-segment span {
+  display: block;
+  box-sizing: border-box;
+  padding: 0.45rem 1rem;
+  border: 1px solid var(--line);
+  background-color: var(--bg-page);
+  border-radius: var(--button-radius);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+  font-size: 0.9rem;
+  font-weight: bold;
+  color: var(--text-main);
+}
+
+.stats-filters .stats-segment:hover span {
+  border-color: var(--text-muted);
+}
+
+.stats-filters .stats-segment input:checked + span,
+.stats-filters .stats-segment.is-active span {
+  background-color: var(--button-bg);
+  border-color: var(--button-bg);
+  color: #fff;
+}
+
+/* A segment that is a link (the Teams page's Stats and Standings) keeps its look on hover */
+
+.stats-filters a.stats-segment:hover {
+  text-decoration: none;
+}
+
+.stats-filters .stats-segment input:focus-visible + span {
+  outline: 2px solid var(--link);
+  outline-offset: 1px;
+}
+
+/* Search sits with the row count above the table: it only trims the rows already loaded, so it is apart from the filters */
+
+/* On wider screens the three groups flow as one grid, so the filters take as few rows as the width allows (the groups keep
+   their order: who and when, how much, then how it is shown) */
+
+@media (min-width: 48rem) {
+  .stats-controls .stats-filter-rows {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+    gap: 0.75rem 1rem;
+    align-items: start;
+    margin-bottom: 0.9rem;
+  }
+
+    .stats-controls .stats-filter-rows > .stats-filter-row {
+    display: contents;
+  }
+}
+
+/* The table pages' filters as one compact bar: search, the main filters and a Data Settings button; the rest sits in a panel that opens under it */
+
+.stats-more-toggle,
+.stats-reset-button {
+  align-self: end;
+  justify-self: start;
+  padding: 0.45rem 0.9rem;
+  border: var(--border);
+  border-radius: var(--button-radius);
+  background-color: var(--bg-page);
+  color: var(--text-main);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.stats-more-toggle::after {
+  font-size: 0.7em;
+  content: " \25BC";
+}
+
+.stats-filters.is-more-open .stats-more-toggle::after {
+  font-size: 0.7em;
+  content: " \25B2";
+}
+
+.stats-more {
+  display: none;
+}
+
+.stats-filters.is-more-open .stats-more {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: 0.75rem 1.25rem;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding-top: 0.75rem;
+  border-top: var(--border);
+}
+
+.stats-more > .stats-filter-row {
+  display: contents;
+}
+
+.stats-controls .stats-filter-rows .stats-search {
+  grid-column: span 2;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.stats-controls .stats-filter-rows .stats-status {
+  grid-column: 1 / -1;
+  margin: 0 0 0.5rem;
+}
+
+.stats-controls .stats-filter-rows .stats-status:empty {
+  display: none;
+}
+
+/* Search on its own line with the settings buttons at the right end */
+
+.stats-searchbar {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: flex-end;
+  gap: 1rem;
+}
+
+.stats-controls .stats-filter-rows .stats-searchbar .stats-search {
+  flex: 1 1 16rem;
+  max-width: 28rem;
+}
+
+/* The two Aggregate toggles sit side by side, centered on the search box (the toggle is as tall as an input) */
+.stats-searchbar .stats-aggregate {
+  align-self: flex-end;
+}
+
+/* The settings buttons (Data, Team, Column and Reset) are as tall as the search box too */
+.stats-searchbar .stats-columns-button,
+.stats-searchbar .stats-more-toggle,
+.stats-searchbar .stats-reset-button {
+  box-sizing: border-box;
+  min-height: 2.28rem;
+}
+
+/* In the Data Settings section the Aggregate Seasons toggle sits right under its title, the same distance as Minimum's options */
+.stats-more .stats-aggregate {
+  align-self: flex-start;
+}
+
+/* The Team and Column settings sections open under the Data Settings section */
+.stats-panels {
+  display: contents;
+}
+
+.stats-searchbar .stats-aggregate .stats-toggle {
+  min-height: 2.28rem; /* as tall as the search box, so the toggles sit on its centre line */
+}
+
+/* The settings buttons sit together at the right end of the search row: Data Settings, Team Settings, Column Settings, Reset Settings */
+.stats-searchbar .stats-more-toggle {
+  margin-left: auto;
+}
+
+.stats-searchbar .stats-table-tools {
+  margin: 0;
+}
+
+.stats-searchbar .stats-reset-button {
+  align-self: flex-end;
+}
+
+/* On phones the filter rows fold behind a Filters button */
+
+.stats-filters-toggle {
+  display: none;
+}
+
+@media (max-width: 47.99rem) {
+  .stats-filters-toggle {
+    display: inline-flex;
+    align-items: center;
+    margin: 0 0 0.9rem 0.5rem;
+    padding: 0.4rem 1rem;
+    border: var(--border);
+    border-radius: var(--button-radius);
+    background-color: var(--bg-page);
+    color: var(--text-main);
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: bold;
+    cursor: pointer;
+  }
+
+  .stats-controls .stats-filter-rows {
+    display: none;
+  }
+
+  /* The table pages keep their search in view; only the filters fold */
+  .stats-controls .stats-filter-rows:has(.stats-searchbar) {
+    display: block;
+  }
+
+  .stats-controls:not(.is-open) .stats-filter-rows:has(.stats-searchbar) > .stats-filter-row,
+  .stats-controls:not(.is-open) .stats-filter-rows:has(.stats-searchbar) .stats-more {
+    display: none;
+  }
+
+  .stats-more-toggle {
+    display: none;
+  }
+
+  .stats-filters .stats-more {
+    display: block;
+  }
+
+  /* The search gets its own line (Aggregate, Columns and Reset settings wrap below it), and the settings under it get some room */
+  .stats-searchbar {
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
+  }
+
+  .stats-controls .stats-filter-rows .stats-searchbar .stats-search {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+
+  .stats-filters .stats-more {
+    margin-top: 0.75rem;
+  }
+
+  .stats-filters .stats-more .stats-filter-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.25rem;
+  }
+
+  .stats-controls.is-open .stats-filter-rows {
+    display: block;
+  }
+}
+
+/* Dashboards: the X vs. Y plot, one team logo per point */
+
+.dash-plot {
+  position: relative;
+  margin-top: 0.75rem;
+  width: 100%;
+  min-height: 420px;
+}
+
+.dash-axes-svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: visible;
+}
+
+.dash-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+  opacity: 0.6;
+}
+
+.dash-frame {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.dash-tick {
+  fill: var(--text-main);
+  font-size: 11px;
+}
+
+.dash-axis-select {
+  position: absolute;
+  z-index: 6;
+  font-family: var(--font-main);
+  font-size: 0.85rem;
+  font-weight: bold;
+  padding: 0.35rem 0.6rem;
+  border: var(--border);
+  border-radius: var(--button-radius);
+  background-color: var(--bg-page);
+  color: var(--text-main);
+  text-overflow: ellipsis;
+}
+
+.dash-axis-select:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 1px;
+}
+
+.dash-axis-select--x {
+  transform: translateX(-50%);
+}
+
+.dash-axis-select--y {
+  transform: translate(-50%, -50%) rotate(-90deg);
+}
+
+.dash-points {
+  position: absolute;
+  inset: 0;
+  --dash-logo: 24px;
+}
+
+.dash-point {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--dash-logo);
+  height: var(--dash-logo);
+  object-fit: contain;
+  cursor: pointer;
+  transition: filter 0.1s;
+}
+
+.dash-points.has-search .dash-point {
+  opacity: 0.12;
+}
+
+.dash-points.has-search .dash-point.is-match {
+  opacity: 1;
+  z-index: 4;
+  filter: drop-shadow(0 0 5px var(--primary-red)) drop-shadow(0 0 1px var(--primary-red));
+  transform-origin: center;
+}
+
+.dash-point.is-hovered {
+  z-index: 5;
+  filter: drop-shadow(0 0 4px var(--primary-blue)) drop-shadow(0 0 1px var(--primary-blue));
+}
+
+.dash-point-text {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: max(0.55rem, calc(var(--dash-logo, 24px) * 0.34)); /* the abbreviation grows with the marker size */
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--text-main);
+}
+
+.dash-tip {
+  position: absolute;
+  z-index: 10;
+  pointer-events: none;
+  min-width: 11rem;
+  max-width: 20rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--bg-section);
+  color: var(--text-main);
+  box-shadow: var(--popup-shadow);
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
+
+.dash-tip[hidden],
+.dash-empty[hidden] {
+  display: none;
+}
+
+.dash-tip strong {
+  display: block;
+}
+
+.dash-tip-team {
+  display: block;
+  margin-bottom: 0.3rem;
+}
+
+.shot-plot .dash-tip-team {
+  margin-bottom: 0;
+}
+
+.dash-tip-season {
+  display: block;
+  margin-bottom: 0.3rem;
+}
+
+.dash-tip-team:has(+ .dash-tip-season) {
+  margin-bottom: 0;
+}
+
+.dash-tip-goalie {
+  display: block;
+  font-weight: bold;
+}
+
+.dash-tip-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.dash-tip-extra {
+  font-size: 0.8rem;
+  text-align: right;
+}
+
+.dash-tip-extra > span:first-child {
+  text-align: left;
+  white-space: nowrap;
+}
+
+.dash-tip-extra-first {
+  margin-top: 0.35rem;
+  padding-top: 0.35rem;
+  border-top: var(--border);
+}
+
+.dash-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+}
+
+.dash-hint {
+  margin: 0.5rem 0 0;
+  font-size: 0.8rem;
+}
+
+/* The dashboards' menus and boxes center their text */
+
+#dash-filters select,
+#dash-filters input[type="number"],
+.dash-axis-select {
+  text-align: center;
+  text-align-last: center;
+}
+
+/* The highlight box reads left to right, like the tables' search */
+#dash-filters input[type="search"] {
+  text-align: left;
+}
+
+/* Dashboards: the shot map */
+
+.shot-plot {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 204 / 98;
+}
+
+.shot-rink,
+.shot-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.shot-stage {
+  min-width: 0;
+}
+
+/* The map is as wide as the panel allows, up to a cap, and centered */
+.shot-panel .shot-plot {
+  max-width: 1000px;
+  margin: 0.5rem auto 0;
+}
+
+.shot-panel .stats-filters.stats-controls {
+  margin-bottom: 0;
+}
+
+/* The shots for or against choice sits under the Show row, centred like it */
+
+.shot-panel .stats-filters #shot-side-field:not([hidden]) {
+  align-items: center;
+  width: 100%;
+  margin-bottom: 0.8rem;
+}
+
+/* No title: the choice sits right under the result toggles (the title stays for screen readers) */
+
+.shot-panel .stats-filters #shot-side-field .stats-filter-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.shot-panel .stats-filters #shot-side-field .stats-toggle {
+  min-height: 0;
+}
+
+.shot-panel .shot-results {
+  margin-bottom: 0.3rem;
+}
+
+/* The same divider as the other dashboards, under the filters and the Data Settings (the Show choices under it belong to the rink) */
+#shot-filter-rows {
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.75rem;
+  border-bottom: var(--border);
+}
+
+
+.shot-panel .dash-hint {
+  text-align: center;
+  margin-top: 0.4rem;
+}
+
+/* Who is mapped is on the row under the filters */
+
+.shot-panel .stats-filter-row > .shot-entity {
+  grid-column: 1 / span 2;
+}
+
+.shot-results {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1.2rem;
+  margin: 0.2rem 0 0.8rem;
+}
+
+.shot-result-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.2rem;
+}
+
+.shot-result[hidden] {
+  display: none;
+}
+
+/* The dot toggles take the colour of the shots they turn on and off (the heatmap isn't coloured by shot type, so its toggles are plain) */
+.shot-results:not(.is-heat) .stats-toggle-option input:checked + .shot-dot { border-color: var(--dot); background: radial-gradient(circle, var(--dot) 42%, transparent 48%); }
+
+.stats-filters .stats-segmented[hidden] {
+  display: none;
+}
+
+/* The name suggestions under the search boxes */
+
+.suggest-wrap {
+  position: relative;
+}
+
+.suggest-list {
+  position: absolute;
+  z-index: 20;
+  top: 100%;
+  left: 0;
+  right: 0;
+  margin: 0.15rem 0 0;
+  padding: 0.25rem;
+  list-style: none;
+  max-height: 16rem;
+  overflow-y: auto;
+  border: var(--border);
+  border-radius: var(--button-radius);
+  background-color: var(--bg-section);
+  box-shadow: var(--popup-shadow);
+}
+
+.suggest-list[hidden] {
+  display: none;
+}
+
+.suggest-list li {
+  padding: 0.4rem 0.6rem;
+  border-radius: calc(var(--button-radius) - 2px);
+  font-size: 0.9rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.suggest-list li:hover,
+.suggest-list li.is-active {
+  background-color: var(--button-bg);
+  color: #fff;
+}
+
+/* The heatmap's legend: the same blue, purple and red as the colours it draws */
+.shot-legend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  margin-top: 0.4rem;
+  font-size: 0.8rem;
+  color: var(--text-main);
+}
+
+.shot-legend[hidden] {
+  display: none;
+}
+
+.shot-legend-bar {
+  width: 10rem;
+  height: 0.6rem;
+  border-radius: 0.3rem;
+  background: linear-gradient(90deg, var(--primary-blue), var(--primary-purple), var(--primary-red));
+}
+
+/* Dashboards: compare two skaters, goalies, lines or teams */
+
+.stats-filters .cmp-pickers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem 1.2rem;
+  margin: 0.2rem 0 0.8rem;
+}
+
+.cmp-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.cmp-picker-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.cmp-picker-fields [hidden] {
+  display: none;
+}
+
+.cmp-out {
+  max-width: 56rem;
+  margin: 0.5rem auto 0;
+}
+
+.cmp-head {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 0.8rem;
+}
+
+.cmp-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0 0 0.7rem;
+  overflow: hidden;
+  text-align: center;
+  border: var(--border);
+  border-radius: var(--button-radius);
+  background-color: var(--bg-page);
+}
+
+/* The name sits in a flat-bottomed band of the side's colour across the top of the card */
+.cmp-card-name {
+  align-self: stretch;
+  padding: 0.55rem 0.6rem;
+  font-size: 1.15rem;
+  color: #fff;
+  background-color: var(--text-muted);
+}
+
+.cmp-card--a .cmp-card-name { background-color: var(--primary-red); }
+.cmp-card--b .cmp-card-name { background-color: var(--primary-blue); }
+
+.cmp-card-logos .team-logo img {
+  height: 2.2rem;
+}
+
+.cmp-card-sub {
+  font-size: 0.85rem;
+  color: var(--text-main);
+}
+
+.cmp-row {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr) 5.5rem;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.3rem 0;
+}
+
+.cmp-val {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.95rem;
+}
+
+.cmp-val--a { text-align: right; }
+.cmp-val--b { text-align: left; }
+
+.cmp-val.is-better {
+  font-weight: bold;
+}
+
+.cmp-val--a.is-better { color: var(--primary-red); }
+.cmp-val--b.is-better { color: var(--primary-blue); }
+
+.cmp-mid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.cmp-label {
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--text-main);
+}
+
+.cmp-track {
+  display: flex;
+  height: 0.7rem;
+  border-radius: 0.35rem;
+  background-color: var(--bg-page);
+  overflow: hidden;
+}
+
+.cmp-part {
+  display: block;
+  height: 100%;
+  opacity: 0.5;
+}
+
+.cmp-part--a { background-color: var(--primary-red); }
+.cmp-part--b { background-color: var(--primary-blue); }
+.cmp-part.is-better { opacity: 1; }
+
+/* The headings over the parts of a comparison (a skater's individual stats, then the on-ice stats under them) */
+.cmp-section-title {
+  margin: 1.5rem 0 0.25rem;
+  text-align: center;
+  font-size: 1.25rem;
+}
+
+@media (max-width: 40rem) {
+  .stats-filters .cmp-pickers,
+  .cmp-head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cmp-row {
+    grid-template-columns: 3.8rem minmax(0, 1fr) 3.8rem;
+    gap: 0.4rem;
+  }
+}
+
+/* Dashboards: season trends, a line per skater, goalie or team through the season */
+
+.trend-add-box {
+  position: relative;
+}
+
+/* Season Trends: the add box (or the teams dropdown) shares a row with Data and Reset Settings at its right end, and the chosen lines sit
+   on their own row under it (teams have no chips) */
+.trend-searchbar {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.trend-searchbar [hidden] {
+  display: none !important;
+}
+
+.stats-filters .trend-searchbar .trend-chips {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  flex: 1 1 100%;
+  gap: 0.4rem 0.5rem;
+  min-height: 0;
+  margin: 0;
+}
+
+.stats-filters .trend-searchbar .trend-chips:empty {
+  display: none;
+}
+
+.trend-actions {
+  display: flex;
+  margin-left: auto;
+  gap: 1rem;
+}
+
+.trend-actions .stats-more-toggle {
+  margin-left: 0;
+}
+
+.trend-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.25rem 0.35rem 0.25rem 0.65rem;
+  border: var(--border);
+  border-radius: 999px;
+  background-color: var(--bg-page);
+  font-size: 0.88rem;
+}
+
+.trend-chip i {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+}
+
+.trend-chip button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-main);
+  font-size: 1.05rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.trend-chip button:hover,
+.trend-chip button:focus-visible {
+  background-color: var(--primary-red);
+  color: #fff;
+  outline: none;
+}
+
+.trend-plot {
+  position: relative;
+  width: 100%;
+  max-width: 1000px;
+  margin: 0.5rem auto 0;
+  min-height: 340px;
+}
+
+.trend-svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.trend-axis-title {
+  fill: var(--text-main);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.trend-guide {
+  stroke: var(--text-muted);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+}
+
+.trend-swatch {
+  display: inline-block;
+  width: 0.65rem;
+  height: 0.65rem;
+  margin-right: 0.4rem;
+  border-radius: 50%;
+}
+
+/* The boxes' hint text is black or white like everything else on these pages */
+
+.stats-filters input::placeholder {
+  color: var(--text-main);
+  opacity: 1;
+}
+
+/* The team picker on Season Trends: a dropdown of checkboxes */
+
+.trend-teams {
+  position: relative;
+}
+
+.trend-teams-box summary {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.5rem 0.7rem;
+  border: var(--border);
+  border-radius: var(--button-radius);
+  background-color: var(--bg-page);
+  color: var(--text-main);
+  font-size: 0.95rem;
+  list-style: none;
+  cursor: pointer;
+}
+
+.trend-teams-box summary::-webkit-details-marker {
+  display: none;
+}
+
+.trend-teams-list {
+  position: absolute;
+  z-index: 20;
+  top: 100%;
+  left: 0;
+  right: 0;
+  min-width: 15rem;
+  margin-top: 0.15rem;
+  padding: 0.35rem;
+  max-height: 18rem;
+  overflow-y: auto;
+  border: var(--border);
+  border-radius: var(--button-radius);
+  background-color: var(--bg-section);
+  box-shadow: var(--popup-shadow);
+}
+
+.trend-teams-list label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.45rem;
+  border-radius: calc(var(--button-radius) - 2px);
+  font-size: 0.88rem;
+  font-weight: normal;
+  cursor: pointer;
+}
+
+.trend-teams-list label:hover {
+  background-color: var(--bg-page);
+}
+
+.trend-teams-group {
+  font-weight: bold;
+}
+
+.trend-teams-divider {
+  margin: 0.35rem 0;
+  border: 0;
+  border-top: var(--border);
+}
+
+.trend-teams-list input {
+  width: auto;
+}
+
+/* The message for an event map with nothing to show sits above the rink, not on it */
+
+.shot-empty-note {
+  margin: 0.5rem 0 0;
+  text-align: center;
+  font-weight: bold;
+}
+
+.shot-empty-note[hidden] {
+  display: none;
+}
+
+/* Loading: the site's spinner ring in the middle of whatever is loading (a table, a plot, the rink, a comparison), over a light veil */
+
+.stats-table.is-loading,
+.dash-plot.is-loading,
+.shot-plot.is-loading,
+.cmp-out.is-loading,
+.trend-plot.is-loading {
+  position: relative;
+}
+
+.stats-table.is-loading,
+.cmp-out.is-loading {
+  min-height: 14rem;
+}
+
+.stats-table.is-loading::before,
+.dash-plot.is-loading::before,
+.shot-plot.is-loading::before,
+.cmp-out.is-loading::before,
+.trend-plot.is-loading::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 29;
+  border-radius: var(--main-radius);
+  background-color: color-mix(in srgb, var(--bg-section) 55%, transparent);
+  pointer-events: none;
+}
+
+/* The event map has no veil, which showed as a lighter box around the rink; its spinner is enough */
+
+.shot-plot.is-loading::before {
+  content: none;
+}
+
+.stats-table.is-loading::after,
+.dash-plot.is-loading::after,
+.shot-plot.is-loading::after,
+.cmp-out.is-loading::after,
+.trend-plot.is-loading::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 30;
+  width: 4rem;
+  height: 4rem;
+  margin: -2rem 0 0 -2rem;
+  border-radius: 50%;
+  background:
+    conic-gradient(var(--primary-red) 0deg, var(--primary-purple) 135deg, var(--primary-blue) 270deg, transparent 270deg),
+    var(--line);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 0.4rem), #000 calc(100% - 0.4rem));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 0.4rem), #000 calc(100% - 0.4rem));
+  animation: spinner-rotate 0.9s linear infinite;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stats-table.is-loading::after,
+  .dash-plot.is-loading::after,
+  .shot-plot.is-loading::after,
+  .cmp-out.is-loading::after,
+  .trend-plot.is-loading::after {
+    animation-duration: 2.5s;
+  }
+}
+
+.trend-chip .trend-chip-sample {
+  width: 1.6rem;
+  height: 0.5rem;
+  flex: none;
+}
+
+/* The Columns button over the stats tables, and its panel of presets and checkboxes */
+
+.stats-table-tools {
+  position: relative;
+  display: flex;
+  justify-content: flex-end;
+  margin: 0 0 0.5rem;
+}
+
+/* On the standings and player pages the Columns button sits in a filter row, level with the fields and no wider than itself */
+.stats-filter-row > .stats-table-tools,
+.stats-filters > .stats-table-tools {
+  align-self: flex-end;
+  justify-self: start;
+  flex: 0 0 auto;
+  width: fit-content;
+  margin: 0;
+}
+
+.stats-columns-button,
+.stats-columns-preset {
+  padding: 0.45rem 0.9rem;
+  border: var(--border);
+  border-radius: var(--button-radius);
+  background-color: var(--bg-page);
+  color: var(--text-main);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+/* The Columns button has the same caret as More Settings: down when closed, up when open */
+.stats-columns-button::after {
+  font-size: 0.7em;
+  content: " \25BC";
+}
+
+.stats-columns-button[aria-expanded="true"]::after {
+  font-size: 0.7em;
+  content: " \25B2";
+}
+
+.stats-columns-preset.is-active {
+  border-color: var(--primary-blue);
+  color: var(--primary-blue);
+}
+
+.stats-columns-button:focus-visible,
+.stats-columns-preset:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+
+/* The Columns panel is a section of the page like More Settings: under the search row, full width, with a line above it */
+.stats-columns-panel {
+  grid-column: 1 / -1;
+  padding-top: 0.75rem;
+  border-top: var(--border);
+}
+
+/* When Column Titles is the only thing in the section (standings, player and team pages), it has no line under it */
+.stats-columns-titles:last-child {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+/* With a settings panel open, the space under the last one up to the divider is the same as the space under the others (the closed rows keep their own) */
+.stats-filters.is-more-open .stats-filter-rows,
+.stats-filters:has(.stats-columns-panel:not([hidden])) .stats-filter-rows {
+  margin-bottom: 0;
+}
+
+.stats-columns-panel[hidden] {
+  display: none;
+}
+
+.stats-columns-titles {
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.75rem;
+  border-bottom: var(--border);
+}
+
+/* The Column Titles heading gets the same space under it as the other two headings in the panel */
+.stats-columns-titles .stats-filter-label {
+  display: block;
+  margin-bottom: 0.4rem;
+}
+
+.stats-columns-titles[hidden] {
+  display: none;
+}
+
+.stats-columns-heading {
+  display: block;
+  margin-bottom: 0.4rem;
+}
+
+.stats-columns-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+/* Column Titles and Column Presets side by side (stacking when the panel is too narrow), with no line under them */
+.stats-columns-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.75rem 2rem;
+  margin-bottom: 0.75rem;
+}
+
+.stats-columns-top .stats-columns-titles {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* The stats run down each column (1, 2, 3 ... then the next column) instead of across the rows */
+.stats-columns-list {
+  columns: 11rem;
+  column-gap: 1rem;
+}
+
+.stats-columns-list .stats-toggle-option {
+  display: flex;
+  break-inside: avoid;
+  margin-bottom: 0.45rem;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  color: var(--text-main);
+  cursor: pointer;
+}
+
+.stats-columns-list .stats-toggle-option input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* The game filters (venue, last games, dates) in the More settings panel: their fields flow with the others, and hide together */
+
+.stats-game-filters[hidden] {
+  display: none !important;
+}
+
+.stats-filter-row > .stats-game-filters > [hidden] {
+  display: none;
+}
+
+/* The game filters are one box that starts right after Minimum and fills the rest of the row: Game Range, its dates, then Venue, from the left.
+   It drops to its own line only when there is not room for it beside Minimum. */
+.stats-filter-row > .stats-game-filters {
+  display: flex;
+  flex-direction: row;
+  flex: 1 1 30rem;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  align-items: flex-start;
+}
+
+.stats-game-filters > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+/* Each setting is only as wide as it needs to be and never grows, so nothing spreads out into gaps between them */
+/* Minimum always starts the second row, even when the first row has room left (Goalies has no Position) */
+.stats-more > .stats-filter-row + .stats-filter-row::before {
+  content: "";
+  flex-basis: 100%;
+  height: 0;
+}
+
+.stats-more > .stats-filter-row > #stats-min-field,
+.stats-game-filters > div {
+  flex: 0 0 auto;
+  max-width: 100%;
+}
+
+/* Game Range, its dates (when Date Range or Last Games is picked) and then Venue run left to right from Minimum, so Venue moves over for the dates */
+
+.stats-game-filters input[type="number"],
+.stats-game-filters input[type="date"] {
+  width: 8.5rem;
+}
+
+.stats-game-hint {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+/* The tables on player, goalie and team pages are the stats tables' Tabulator tables, as tall as their rows (no inner scrolling) */
+.stats-entity-table {
+  margin-bottom: 1rem;
+}
+
+/* A line under the filters (toggles, Columns and More Settings sections), separating them from the table */
+#stats-filters,
+#standings-filters,
+#dash-filters,
+#trend-filters,
+#cmp-filters {
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.75rem;
+  border-bottom: var(--border);
+}
+
+/* Text for screen readers only (a label whose words are already in the placeholder or button) */
+.stats-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* The trends page's player search and team picker sit in the settings row like the tables' search */
+.stats-searchbar .trend-add,
+.stats-searchbar .trend-teams {
+  flex: 1 1 16rem;
+  max-width: 24rem;
+}
+
+#trend-filters input[type="search"],
+#cmp-filters input[type="search"] {
+  text-align: left;
+}
+
+/* Compare and Event Map: the people, team or entity picked sit in the settings row, each taking an equal share of it */
+.stats-searchbar .cmp-pickers {
+  flex: 1 1 30rem;
+  margin: 0;
+}
+
+.stats-searchbar .stats-more-toggle,
+.stats-searchbar .stats-reset-button {
+  white-space: nowrap;
+}
+
+.stats-searchbar #shot-event-field:not([hidden]),
+.stats-searchbar #shot-line-type-field:not([hidden]),
+.stats-searchbar #cmp-line-type-field:not([hidden]),
+.stats-searchbar #dash-line-type-field,
+.stats-searchbar #shot-team-field:not([hidden]),
+.stats-searchbar #shot-entity-field:not([hidden]) {
+  display: flex;
+  flex: 1 1 12rem;
+  flex-direction: column;
+  gap: 0.15rem;
+  max-width: 18rem;
+}
+
+/* Compare's Line Type sits level with the pickers' titles, not on the row's bottom edge */
+.stats-searchbar #cmp-line-type-field {
+  align-self: flex-start;
+}
+
+/* The Aggregate title in the Team Settings section goes away with its toggle (Bios has no Aggregate Teams) */
+.stats-columns-titles:has(> .stats-toggle > #stats-aggregate-teams[hidden]) {
+  display: none;
+}
+
+/* On the player, goalie and team pages the Column Settings button sits at the right end of the filter row */
+#player-filters > .stats-table-tools {
+  grid-column: span 2 / -1;
+  flex-direction: row;
+  justify-self: end;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.stats-heading-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.stats-heading-row > .stats-table-tools {
+  margin: 0;
+}
+
+#player-filters,
+#roster-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+
+#player-situation-field,
+#player-rate-field,
+#roster-filters > div:not(.stats-segmented) {
+  width: 12rem;
+}
+
+#player-filters > .stats-segmented,
+#roster-filters > .stats-segmented {
+  flex-direction: row;
+  margin: 0;
+}
+
+.stats-filters.stats-panels {
+  display: block;
+  margin: 0;
+}
+
+.stats-filters.stats-panels:has(.stats-columns-panel:not([hidden])) {
+  margin-bottom: 1rem;
+}

@@ -16,7 +16,7 @@
   left: 0;
   right: 0;
   bottom: -1px;
-  height: 2px;
+  height: 3px;
   background: var(--accent-gradient);
 }
 
@@ -30,6 +30,7 @@
   min-height: var(--nav-height);
   margin: 0 auto;
   padding: 0.5rem 1.5rem;
+  position: relative;
 }
 
 .site-brand {
@@ -48,17 +49,19 @@
 .site-brand:hover,
 .site-brand:focus-visible {
   text-decoration: none;
-  background-color: var(--bg-subtle);
 }
 
 .site-brand .site-name {
   transition: color 0.15s ease;
 }
 
-.site-brand:hover .site-name,
-.site-brand:focus-visible .site-name,
 .site-brand.active .site-name {
   color: var(--primary-red);
+}
+
+.site-brand:hover .site-name,
+.site-brand:focus-visible .site-name {
+  color: var(--hover-red);
 }
 
 .site-logo {
@@ -78,11 +81,6 @@
   white-space: nowrap;
 }
 
-.site-brand.active .site-name {
-  padding: 0.45rem 0;
-  box-shadow: inset 0 -2px 0 var(--primary-red);
-}
-
 .nav-links {
   list-style: none;
   display: flex;
@@ -98,7 +96,9 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  padding: 0.45rem 0.85rem;
+  /* The Nav Header font's capitals sit about 1px above the middle of its line box, so a little padding moves from the bottom to the
+     top to leave the same space above and below the text */
+  padding: calc(0.45rem + 0.05em) 0.85rem calc(0.45rem - 0.05em);
   font-family: var(--font-nav-title);
   font-size: 1.2rem;
   font-weight: bold;
@@ -113,39 +113,18 @@
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.nav-links > li > a:hover,
-.nav-dropdown-toggle:hover,
-.nav-dropdown:hover .nav-dropdown-toggle,
-.nav-dropdown.open .nav-dropdown-toggle {
-  background-color: var(--bg-subtle);
-  color: var(--link);
-}
-
 .nav-links a.active,
 .nav-dropdown-toggle.active {
   color: var(--link);
 }
 
-.nav-links > li > a.active,
-.nav-dropdown-toggle.active {
-  text-decoration: underline;
-  text-decoration-color: var(--link);
-  text-decoration-thickness: 2px;
-  text-underline-offset: 0.3em;
-}
-
-.nav-dropdown-toggle::after {
-  content: "";
-  width: 0;
-  height: 0;
-  border-left: 4px solid transparent;
-  border-right: 4px solid transparent;
-  border-top: 5px solid currentColor;
-  transition: transform 0.2s ease;
-}
-
-.nav-dropdown.open .nav-dropdown-toggle::after {
-  transform: rotate(180deg);
+/* Hovering a main link (or having its menu open) lightens it; there is no fill */
+.nav-links > li > a:hover,
+.nav-dropdown-toggle:hover,
+.nav-dropdown:hover .nav-dropdown-toggle,
+.nav-dropdown.lingering .nav-dropdown-toggle,
+.nav-dropdown.open .nav-dropdown-toggle {
+  color: var(--hover-blue);
 }
 
 .nav-dropdown {
@@ -158,9 +137,11 @@
   position: absolute;
   top: 100%;
   right: 0;
-  min-width: 15rem;
+  min-width: 0;
+  max-height: calc(100vh - var(--nav-height) - 1rem);
+  overflow-y: auto;
   margin: 0;
-  padding: 0.5rem;
+  padding: 0.4rem;
   list-style: none;
   background-color: var(--bg-section);
   border: var(--border);
@@ -170,31 +151,136 @@
 }
 
 .nav-dropdown:hover .nav-dropdown-menu,
+.nav-dropdown.lingering .nav-dropdown-menu,
 .nav-dropdown.open .nav-dropdown-menu {
-  display: block;
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 1), auto);
+  column-gap: 0.5rem;
+}
+
+/* Every menu hangs from the right edge of the nav row instead of its own button, so they line up and cannot run off the left edge */
+.nav-dropdown--wide {
+  position: static;
+}
+
+.nav-dropdown--wide .nav-dropdown-menu {
+  top: calc(100% - 0.5rem);
+  right: 1.5rem;
+}
+
+/* Invisible strip under the button so the pointer can cross the gap to the menu without closing it */
+.nav-dropdown--wide .nav-dropdown-toggle {
+  position: relative;
+}
+
+.nav-dropdown--wide:hover .nav-dropdown-toggle::after,
+.nav-dropdown--wide.open .nav-dropdown-toggle::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: 1rem;
+}
+
+.nav-dropdown-top {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 861px) {
+  /* The open dropdown is part of the nav bar: it hangs straight from the bar (covering the bar's line where it joins) and the bar's gradient
+     line runs down its sides and along its bottom. The gradient is fixed to the page so its colours match the bar's line at the join. */
+  .nav-dropdown--wide .nav-dropdown-menu {
+    top: calc(100% - 2px);
+    padding: 0.2rem 0.4rem 0.3rem;   /* tighter than the stacked mobile menu */
+    border: 3px solid transparent;
+    border-top: 0;
+    border-radius: 0 0 var(--main-radius) var(--main-radius);
+    background:
+      linear-gradient(var(--bg-section), var(--bg-section)) padding-box,
+      var(--accent-gradient) 0 0 / 100% 100% border-box fixed;
+    /* The shadow falls only below the menu, so nothing darkens the bar where the two grey areas meet */
+    box-shadow: 0 14px 20px -10px rgba(0, 0, 0, 0.4);
+  }
+
+  #blog-menu {
+    min-width: 15rem;
+  }
+
+  /* The hover area hugs each link's text instead of stretching across the column */
+  .nav-dropdown-menu a {
+    width: fit-content;
+  }
+
+  .nav-dropdown .nav-dropdown-menu a {
+    padding-top: 0.22rem;
+    padding-bottom: 0.22rem;
+  }
+
+  /* The section titles sit higher, closer to the bar */
+  .nav-dropdown .nav-dropdown-label {
+    padding-top: 0.05rem;
+    padding-bottom: 0.12rem;
+  }
+}
+
+/* Neighbouring columns are only spaced apart, with no divider between them */
+.nav-dropdown-group ~ .nav-dropdown-group {
+  padding-left: 0.5rem;
+}
+
+.nav-dropdown-group > ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A long section runs across three columns under one heading, two rows deep */
+.nav-dropdown-group--split {
+  grid-column: span 3;
+}
+
+.nav-dropdown-group--split > ul {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  column-gap: 0.75rem;
+}
+
+/* About: four links, so the section is two columns instead of three */
+.nav-dropdown-group--pair {
+  grid-column: span 2;
+}
+
+.nav-dropdown-group--pair > ul {
+  grid-template-columns: repeat(2, auto);
+}
+
+/* After a link in the menu is chosen the menu stays shut until the cursor leaves the dropdown (see main.js) */
+.nav-dropdown.dismissed .nav-dropdown-menu {
+  display: none;
 }
 
 .nav-dropdown-label {
-  padding: 0.5rem 0.75rem 0.25rem;
+  margin: 0;
+  padding: 0.3rem 0.65rem;
   font-family: var(--font-main);
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   font-weight: bold;
   letter-spacing: 0.1em;
   text-transform: uppercase;
+  white-space: nowrap;
   color: var(--text-muted);
-}
-
-.nav-dropdown-label:not(:first-child) {
-  margin-top: 0.35rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
 }
 
 .nav-dropdown-menu a {
   display: block;
-  padding: 0.45rem 0.75rem;
+  white-space: nowrap;
+  padding: 0.35rem 0.65rem;
   font-family: var(--font-main);
-  font-size: 1rem;
+  font-size: 0.9rem;
   font-weight: 600;
   color: var(--text-main);
   text-decoration: none;
@@ -202,8 +288,7 @@
 }
 
 .nav-dropdown-menu a:hover {
-  background-color: var(--bg-subtle);
-  color: var(--link);
+  color: var(--hover-blue);
 }
 
 .nav-controls {
@@ -223,16 +308,22 @@
   height: 2.25rem;
   padding: 0;
   color: var(--text-main);
-  background-color: transparent;
+  background-color: var(--bg-page);   /* like the other buttons on a section: darker than the bar, and only the outline changes on hover */
   border: var(--border);
   border-radius: var(--button-radius);
   cursor: pointer;
-  transition: background-color 0.15s ease;
+  transition: border-color 0.15s ease;
 }
 
 #theme-toggle:hover,
 .nav-menu-toggle:hover {
-  background-color: var(--bg-subtle);
+  border-color: var(--text-muted);
+}
+
+#theme-toggle:focus-visible,
+.nav-menu-toggle:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
 }
 
 .nav-menu-toggle {
@@ -270,10 +361,10 @@ html.dark-mode .theme-icon--moon {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem 2rem;
+  gap: 0.5rem 2rem;
   max-width: 80rem;
   margin: 0 auto;
-  padding: 1.25rem 1.5rem;
+  padding: 0.6rem 1.5rem;
 }
 
 .footer-brand {
@@ -283,26 +374,26 @@ html.dark-mode .theme-icon--moon {
   color: var(--text-main);
   text-decoration: none;
   font-family: var(--font-nav-title);
-  font-size: 1.4rem;
+  font-size: 1.2rem;
   font-weight: bold;
   letter-spacing: 0.03em;
   margin-left: -0.5rem;
-  padding: 0.3rem 0.75rem 0.3rem 0.5rem;
+  padding: 0.2rem 0.75rem 0.2rem 0.5rem;
   border-radius: var(--button-radius);
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .footer-brand:hover,
 .footer-brand:focus-visible {
-  color: var(--primary-red);
-  background-color: var(--bg-subtle);
+  color: var(--hover-red);
   text-decoration: none;
 }
 
 .footer-brand img {
-  width: 2.2rem;
-  height: 2.2rem;
+  width: 1.9rem;
+  height: 1.9rem;
   border-radius: 50%;
+  border: 1px solid var(--line);
 }
 
 .footer-socials {
@@ -313,8 +404,8 @@ html.dark-mode .theme-icon--moon {
 
 .footer-socials a {
   display: inline-flex;
-  width: 2rem;
-  height: 2rem;
+  width: 1.9rem;
+  height: 1.9rem;
   box-sizing: border-box;
   border-radius: 50%;
   /* shows through the transparent glyph cutouts in the icons, so glyph and outline are the opposite of the mode */
@@ -350,8 +441,8 @@ html.dark-mode .footer-socials img {
 
 .footer-legal p {
   margin: 0;
-  font-size: 0.8rem;
-  line-height: 1.6;
+  font-size: 0.62rem;
+  line-height: 1.5;
   color: var(--text-muted);
 }
 
@@ -362,35 +453,44 @@ html.dark-mode .footer-socials img {
 @media (max-width: 860px) {
   .nav-menu-toggle {
     display: inline-flex;
+    order: -1; /* the menu button sits to the left of the dark mode toggle */
   }
 
   .nav-links {
     display: none;
     z-index: 2;
     position: absolute;
-    top: 100%;
+    top: calc(100% - 2px);   /* hangs straight from the bar, covering the bar's line, like the desktop dropdowns */
     left: 0;
     right: 0;
     flex-direction: column;
     align-items: stretch;
     gap: 0;
     margin: 0;
-    padding: 0.5rem 1rem 1rem;
+    padding: 0.7rem 1rem 1rem;
     max-height: calc(100dvh - var(--nav-height));
     overflow-y: auto;
-    background-color: var(--bg-section);
-    border-bottom: 1px solid var(--line);
-    box-shadow: var(--box-shadow-hover);
+    /* The bar's gradient line moves to the bottom of the open menu (fixed to the page so its colours match) */
+    border-bottom: 3px solid transparent;
+    background:
+      linear-gradient(var(--bg-section), var(--bg-section)) padding-box,
+      var(--accent-gradient) 0 0 / 100% 100% border-box fixed;
+    box-shadow: 0 14px 20px -10px rgba(0, 0, 0, 0.4);
   }
 
   .nav-bar.menu-open .nav-links {
     display: flex;
   }
 
+  /* The menu button keeps its hover outline while the menu is open */
+  .nav-bar.menu-open .nav-menu-toggle {
+    border-color: var(--text-muted);
+  }
+
   .nav-links > li > a,
   .nav-dropdown-toggle {
     width: 100%;
-    padding: 0.65rem 0.75rem;
+    padding: calc(0.65rem + 0.05em) 0.75rem calc(0.65rem - 0.05em);
     font-size: 1.3rem;
   }
 
@@ -398,6 +498,37 @@ html.dark-mode .footer-socials img {
 
   .nav-dropdown-toggle {
     justify-content: space-between;
+  }
+
+  .nav-dropdown--wide {
+    position: relative;
+  }
+
+  .nav-dropdown--wide .nav-dropdown-menu {
+    top: auto;
+    right: auto;
+  }
+
+  .nav-dropdown--wide .nav-dropdown-toggle::after {
+    display: none;
+  }
+
+  .nav-dropdown-group,
+  .nav-dropdown-group > ul {
+    display: contents;
+  }
+
+  /* Long sections keep the desktop arrangement (three across, two rows) so the mobile menu is shorter and matches */
+  .nav-dropdown-group.nav-dropdown-group--split {
+    display: block;
+    padding-left: 0;
+    border-left: none;
+  }
+
+  .nav-dropdown-group--split > ul {
+    display: grid;
+    justify-content: start;
+    column-gap: 0.75rem;
   }
 
   .nav-dropdown:hover .nav-dropdown-menu {
@@ -411,10 +542,28 @@ html.dark-mode .footer-socials img {
   .nav-dropdown-menu {
     position: static;
     min-width: 0;
+    max-height: none;
+    overflow-y: visible;
     padding: 0 0 0 1rem;
     background: none;
     border: none;
     box-shadow: none;
+  }
+
+  .nav-dropdown-label {
+    margin: 0;
+    padding-left: 0.6rem;
+  }
+
+  .nav-dropdown-menu a {
+    white-space: normal;
+    font-size: 1rem;
+    padding: 0.3rem 0.6rem;
+    margin: 0.1rem 0;
+  }
+
+  .nav-dropdown-menu {
+    margin-top: 0.15rem;
   }
 }
 

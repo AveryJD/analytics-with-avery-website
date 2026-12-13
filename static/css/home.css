@@ -12,10 +12,6 @@
   gap: 0.5rem;
 }
 
-.project-panel--reverse .project-panel-preview {
-  order: -1;
-}
-
 .project-panel h2 {
   margin-bottom: 0.5rem;
 }
@@ -46,9 +42,58 @@
   border-radius: var(--main-radius);
 }
 
+/* Every preview on the projects page is the same width: a card's width (cards are as wide as the column, up to 40rem, and no taller than the screen) */
+.project-panel {
+  --preview-w: min(40rem, calc((100vh - var(--nav-height) - 4rem) * 4 / 5));
+}
+
 .project-panel .player-card {
   margin: 0 auto;
   min-height: 0;
+}
+
+/* The player and team cards panel shows both cards overlapping: the team card behind (to the left) and the player card in front (to the right).
+   Sizes are percentages of the pair, so it scales with its column; the padding leaves room for the tilt. */
+.card-pair {
+  display: grid;
+  justify-items: center;
+  align-items: center;
+  width: 100%;
+  max-width: var(--preview-w);
+  margin: 0 auto;
+  padding: 4% 0;
+}
+
+.project-panel .card-pair .player-card {
+  grid-area: 1 / 1;
+  width: 60%;
+  max-width: none;
+  margin: 0;
+  transform: translateX(var(--x)) rotate(var(--r));
+}
+
+.project-panel .card-pair .card-pair-team {
+  --x: -31%;
+  --r: -4deg;
+  z-index: 1;
+}
+
+.project-panel .card-pair .card-pair-player {
+  --x: 31%;
+  --r: 3deg;
+  z-index: 2;
+}
+
+.project-panel .card-pair .player-card:hover {
+  z-index: 10; /* the hovered card comes to the front, like the cards in the home page fan */
+  transform: scale(1.02) translateX(var(--x)) rotate(var(--r));
+  box-shadow: var(--preview-shadow-hover);
+}
+
+.project-panel .stats-preview-img,
+.project-panel .other-project-preview img {
+  max-width: var(--preview-w);
+  margin: 0 auto;
 }
 
 .project-panel .schedule-preview {
@@ -56,34 +101,16 @@
 }
 
 .hero {
-  position: relative;
-  overflow: hidden;
-  margin: 1.5rem 0 1.25rem;
-  padding: 3rem 2rem;
-  text-align: center;
-  background-color: var(--bg-section);
-  border: var(--border);
-  border-radius: var(--main-radius);
-  box-shadow: var(--box-shadow);
-}
-
-.hero p {
+  margin: 2.5rem 0 1.75rem;
   text-align: center;
 }
 
 main .hero h1 {
-  margin: 0 0 1.25rem;
+  margin: 0;
   font-family: var(--font-nav-title);
   font-size: clamp(2.75rem, 7vw, 4.75rem);
   line-height: 1.05;
   letter-spacing: 0.02em;
-}
-
-.hero-lead {
-  max-width: 42rem;
-  margin: 0 auto;
-  color: var(--text-muted);
-  text-align: center;
 }
 
 .section-header {
@@ -114,7 +141,6 @@ main .hero h1 {
   background-color: var(--bg-section);
   border: var(--border);
   border-radius: var(--main-radius);
-  box-shadow: var(--box-shadow);
 }
 
 .project-card-body {
@@ -132,6 +158,7 @@ main .hero h1 {
 }
 
 .project-card-footer {
+  margin-top: auto; /* the buttons sit at the bottom of every card, so they line up across a row */
   padding: 0.5rem 1.75rem 1.5rem;
 }
 
@@ -147,6 +174,44 @@ main .hero h1 {
   aspect-ratio: auto;
   margin: 0;
   padding: calc(var(--card-w) * 0.07 + 0.75rem) 0 calc(var(--card-w) * 0.07 + 1.1cqw + 0.75rem);
+}
+
+/* The stats and dashboards card shows its screenshots side by side in a grid of two columns */
+.preview-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(0.5rem, 2cqw, 1.25rem);
+  margin: 0;
+  padding: 0.5rem 1.75rem 0.75rem;
+}
+
+.preview-grid img {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  min-height: 0;
+  margin: 0;
+  aspect-ratio: 1200 / 522;
+  border: var(--border);
+  border-radius: var(--main-radius);
+  object-fit: cover;
+}
+
+/* A card with one screenshot shows it at the full width of the card, uncropped */
+.preview-grid--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.preview-grid--single img {
+  aspect-ratio: auto;
+  height: auto;
+}
+
+/* On smaller screens the two screenshots stack, each at the full width of the card */
+@media (max-width: 700px) {
+  .preview-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .home-split {
@@ -174,6 +239,21 @@ main .hero h1 {
   margin: 0 0 0.75rem;
   font-size: 1rem;
   color: var(--text-muted);
+}
+
+/* A placeholder that fills the empty cell beside the last project card */
+.project-card--soon {
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem 1.75rem;
+  text-align: center;
+  background-color: transparent;
+  border-style: dashed;
+}
+
+.project-card--soon h3 {
+  margin: 0;
+  font-size: 1.9rem;
 }
 
 .project-card--post .project-card-body {
@@ -215,7 +295,7 @@ main .hero h1 {
 
 .about-strip .content-button a {
   margin: 0;
-  padding: 0.55rem 1rem;
+  padding: 0.55rem 0.7rem;
 }
 
 @media (max-width: 860px) {
@@ -228,18 +308,8 @@ main .hero h1 {
     max-width: 30rem;
   }
 
-  .project-panel--reverse .project-panel-preview {
-    order: 0;
-  }
-
-  .project-panel .content-button--left {
+    .project-panel .content-button--left {
     justify-content: center;
-  }
-}
-
-@media (max-width: 768px) {
-  .hero {
-    padding: 2rem 1.25rem;
   }
 }
 
