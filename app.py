@@ -1,5 +1,4 @@
 from flask import Flask, render_template, request, send_file, send_from_directory, Response, url_for, abort, jsonify, redirect
-import click
 import csv
 import hashlib
 import io
@@ -14,6 +13,17 @@ from functools import lru_cache
 
 # The card projects read their card data, fonts, and team logos from this site's data folder
 os.environ.setdefault('NHL_CARD_DATA_DIR', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data'))
+
+# Local development only: when LOCAL_DATA_SOURCE is set (to the published data's address or a folder), bring data/ up to date
+# each time the app starts. Render never sets it (it pulls its data in build.sh from DATA_SOURCE), so the live site is unaffected.
+# The card packages read their fonts from data/ as they are imported, so this has to come before the imports below.
+DATA_PULLED_FILES = 0
+if os.environ.get('LOCAL_DATA_SOURCE'):
+    from sync_data import pull as pull_data
+    try:
+        DATA_PULLED_FILES = pull_data(os.environ['LOCAL_DATA_SOURCE'], os.environ['NHL_CARD_DATA_DIR'])
+    except Exception as error:
+        print(f'Could not update the local data ({error}); using the data already in data/.')
 
 from blog import POSTS, POSTS_BY_URL, POST_IMAGES_FOLDER
 from database.player_card_database import get_player_card_db, delete_player_card_tables, create_player_card_tables, import_player_card_data
@@ -537,8 +547,7 @@ def lineup_card_image():
     )
 
 
-@app.cli.command('init-db')
-def init_db():
+def build_databases():
     """Build the player and team card databases and the stats dashboard database from the CSV data."""
     delete_player_card_tables()
     create_player_card_tables()
@@ -551,7 +560,18 @@ def init_db():
     delete_stats_dashboard_tables()
     import_stats_dashboard_data()
 
-    click.echo('Card and stats dashboard databases built.')
+    print('Card and stats dashboard databases built.')
+
+
+@app.cli.command('init-db')
+def init_db():
+    """Build the player and team card databases and the stats dashboard database from the CSV data."""
+    build_databases()
+
+
+# The databases are built from the data, so new data means rebuilding them (local development only, see the top of this file)
+if DATA_PULLED_FILES:
+    build_databases()
 
 
 if __name__ == '__main__':

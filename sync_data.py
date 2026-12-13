@@ -47,17 +47,19 @@ def is_url(source: str) -> bool:
     return source.startswith(('http://', 'https://'))
 
 
-def open_source(source: str, relative_path: str):
+def open_source(source: str, relative_path: str, version: str = None):
     """
     Open one file of the source for reading, retrying a few times on network errors.
 
     :param source: a base URL or a local folder
     :param relative_path: the file's path inside the source, using forward slashes
+    :param version: the data version being pulled, added to the address so a CDN in front of the data (Cloudflare keeps files for hours)
+                    can't answer with an older copy of a file that has changed; without one (the manifest) the address is made new each time
     :return: a binary file-like object
     """
     if not is_url(source):
         return open(os.path.join(source, *relative_path.split('/')), 'rb')
-    url = source.rstrip('/') + '/' + urllib.parse.quote(relative_path)
+    url = source.rstrip('/') + '/' + urllib.parse.quote(relative_path) + '?v=' + (version or f'{time.time_ns()}')
     for attempt in range(1, RETRIES + 1):
         try:
             return urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'awa-data-sync'}), timeout=60)
@@ -114,7 +116,7 @@ def pull(source: str, target: str) -> int:
         os.makedirs(os.path.dirname(destination), exist_ok=True)
         handle, temp_path = tempfile.mkstemp(dir=os.path.dirname(destination), suffix='.part')
         try:
-            with os.fdopen(handle, 'wb') as out, open_source(source, relative) as response:
+            with os.fdopen(handle, 'wb') as out, open_source(source, relative, manifest['version']) as response:
                 shutil.copyfileobj(response, out)
             if file_hash(temp_path) != info['sha256']:
                 raise ValueError(f'{relative} downloaded with the wrong hash')
