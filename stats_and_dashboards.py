@@ -32,7 +32,7 @@ from stats_dashboard_project.queries.constants import AWARDS, TEAM_COLORS, TEAM_
 # Payload cache: the stats, event map, standings and game tables only change when the site is redeployed, so each one is built once and
 # kept. Only the gzipped JSON is kept (about a fifth of the size of the JSON itself; a multi-season table can be 90 MB of JSON), and the
 # cache as a whole is limited by size, least recently used first, so it can't grow past what a small server has room for.
-PAYLOAD_CACHE_MAX_BYTES = int(os.environ.get('PAYLOAD_CACHE_MAX_MB', 80)) * 1024 * 1024
+PAYLOAD_CACHE_MAX_BYTES = int(os.environ.get('PAYLOAD_CACHE_MAX_MB', 40)) * 1024 * 1024
 _payload_cache = OrderedDict()
 _payload_cache_bytes = 0
 _payload_cache_lock = threading.Lock()
