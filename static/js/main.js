@@ -1,31 +1,87 @@
-
-// ----- Navigation: About dropdown (desktop) and hamburger menu (mobile) -----
+// Navigation: dropdowns (desktop) and hamburger menu (mobile)
 const navBar = document.querySelector(".nav-bar");
 const navMenuToggle = document.querySelector(".nav-menu-toggle");
-const navDropdown = document.querySelector(".nav-dropdown");
-const navDropdownToggle = document.querySelector(".nav-dropdown-toggle");
+const navDropdowns = document.querySelectorAll(".nav-dropdown");
 
-function setAboutMenuOpen(open) {
-  if (!navDropdown || !navDropdownToggle) return;
-  navDropdown.classList.toggle("open", open);
-  navDropdownToggle.setAttribute("aria-expanded", String(open));
+function setNavDropdownOpen(dropdown, open) {
+  const toggle = dropdown.querySelector(".nav-dropdown-toggle");
+  dropdown.classList.toggle("open", open);
+  if (toggle) toggle.setAttribute("aria-expanded", String(open));
+}
+
+// Closes every dropdown except the one given (if any)
+function closeNavDropdowns(except) {
+  navDropdowns.forEach((dropdown) => {
+    if (dropdown === except) return;
+    setNavDropdownOpen(dropdown, false);
+    stopLingering(dropdown);
+  });
+}
+
+// A hovered menu stays up while the cursor is still in the nav bar, so cutting across the gap between a button and its menu doesn't close it
+// however slowly the cursor moves. It closes shortly after the cursor leaves the bar, or at once if the cursor reaches another nav item.
+const LINGER_MS = 250;
+const lingerTimers = new Map();
+
+function stopLingering(dropdown) {
+  clearTimeout(lingerTimers.get(dropdown));
+  dropdown.classList.remove("lingering");
 }
 
 function setMobileMenuOpen(open) {
   if (!navBar || !navMenuToggle) return;
   navBar.classList.toggle("menu-open", open);
   navMenuToggle.setAttribute("aria-expanded", String(open));
-  if (!open) setAboutMenuOpen(false);
+  if (!open) closeNavDropdowns();
 }
 
 function closeNavMenus() {
-  setAboutMenuOpen(false);
+  closeNavDropdowns();
   setMobileMenuOpen(false);
 }
 
-if (navDropdownToggle) {
-  navDropdownToggle.addEventListener("click", () => {
-    setAboutMenuOpen(!navDropdown.classList.contains("open"));
+navDropdowns.forEach((dropdown) => {
+  const toggle = dropdown.querySelector(".nav-dropdown-toggle");
+  if (toggle) {
+    toggle.addEventListener("click", () => {
+      const open = !dropdown.classList.contains("open");
+      closeNavDropdowns(dropdown);
+      setNavDropdownOpen(dropdown, open);
+      dropdown.classList.remove("dismissed");
+    });
+  }
+
+  // Choosing a link closes the menu (a link to a part of the page you are already on doesn't reload it, and the cursor would keep the menu open)
+  dropdown.addEventListener("click", (event) => {
+    if (!event.target.closest(".nav-dropdown-menu a")) return;
+    closeNavMenus();
+    dropdown.classList.add("dismissed");
+  });
+  dropdown.addEventListener("mouseleave", () => {
+    const dismissed = dropdown.classList.contains("dismissed");
+    dropdown.classList.remove("dismissed");
+    if (dismissed || !window.matchMedia("(min-width: 861px)").matches) return;
+    dropdown.classList.add("lingering");
+  });
+
+  // On a wide screen, hovering a dropdown closes any other one that was opened by a click, so two menus are never shown over each other
+  dropdown.addEventListener("mouseenter", () => {
+    stopLingering(dropdown);
+    if (window.matchMedia("(min-width: 861px)").matches) closeNavDropdowns(dropdown);
+  });
+});
+
+if (navBar) {
+  navBar.addEventListener("mouseleave", () => {
+    navDropdowns.forEach((dropdown) => {
+      if (!dropdown.classList.contains("lingering")) return;
+      clearTimeout(lingerTimers.get(dropdown));
+      lingerTimers.set(dropdown, setTimeout(() => stopLingering(dropdown), LINGER_MS));
+    });
+  });
+  navBar.addEventListener("mouseenter", () => lingerTimers.forEach((timer) => clearTimeout(timer)));
+  navBar.querySelectorAll(".site-brand, .nav-controls").forEach((item) => {
+    item.addEventListener("mouseenter", () => navDropdowns.forEach(stopLingering));
   });
 }
 
@@ -67,7 +123,7 @@ function updatePreviewThemeCards() {
   });
 }
 
-// ----- Card pickers: a season's teams and players are fetched once from the site (so the page itself stays small) and shared by every picker on the page -----
+// Card pickers: a season's teams and players are fetched once from the site (so the page itself stays small) and shared by every picker on the page
 const cardSeasonData = new Map();
 
 function loadCardSeason(kind, season) {
@@ -111,17 +167,6 @@ function setupPlayerFilter(suffix) {
 
   let seasonData = null; // { teams: {code: name}, players: [[name, team, position], ...] } for the selected season
   let loadCount = 0;
-
-  function applyCardMode() {
-    const cardContainer = form.querySelector(".player-card");
-    if (!cardContainer) return;
-
-    const mode = getSiteMode();
-    cardContainer.style.setProperty(
-      "--player-card-background",
-      mode === "dark" ? "rgb(39, 39, 39)" : "#ffffff"
-    );
-  }
 
   function fillPlayers() {
     const previousValue = player.value;
@@ -204,19 +249,13 @@ function setupPlayerFilter(suffix) {
     if (!selected || selected.disabled) return;
 
     const mode = getSiteMode();
-    applyCardMode();
-
     const imgSrc = `/player_card_image?season=${selected.dataset.season}&team=${selected.dataset.team}&position=${selected.dataset.position}&player=${encodeURIComponent(selected.value)}&mode=${mode}`;
-
-    // The card shown is a smaller WebP; clicking it opens the full-size PNG
-    const cardLink = document.getElementById(`card-link-${suffix}`);
-    if (cardLink) cardLink.href = `${imgSrc}&full=1`;
 
     // If this exact card is already showing, the browser won't fire a new
     // load event for an unchanged src, so just make sure it's visible.
     if (card.src === new URL(imgSrc, window.location.href).href) {
       if (spinner) spinner.style.display = "none";
-      card.style.visibility = "visible";
+      card.style.visibility = "";
       return;
     }
 
@@ -225,7 +264,7 @@ function setupPlayerFilter(suffix) {
 
     card.onload = () => {
       if (spinner) spinner.style.display = "none";
-      card.style.visibility = "visible";
+      card.style.visibility = "";
     };
 
     card.onerror = () => {
@@ -240,8 +279,6 @@ function setupPlayerFilter(suffix) {
   position.addEventListener("change", fillPlayers);
   team.addEventListener("change", fillPlayers);
   generateBtn.addEventListener("click", updateCardImage);
-
-  applyCardMode();
 
   (async () => {
     if (preload) {
@@ -268,31 +305,19 @@ function setupPlayerFilter(suffix) {
     }
   })();
 
-  return { updateCardImage, applyCardMode };
+  return { updateCardImage };
 }
 
+// Each picker shows the chosen team's card, which flips over to its lineup card
 function setupTeamFilter(suffix) {
   const season = document.getElementById(`team-season-${suffix}`);
   const team = document.getElementById(`team-select-${suffix}`);
   const form = document.getElementById(`team-filter-form-${suffix}`);
-  const card = document.getElementById(`team-card-img-${suffix}`);
-  const spinner = document.getElementById(`team-loading-spinner-${suffix}`);
   const generateBtn = form.querySelector(".generate-button");
 
   const preload = PRELOAD_TEAM_CARDS[suffix];
 
   let loadCount = 0;
-
-  function applyCardMode() {
-    const cardContainer = form.querySelector(".player-card");
-    if (!cardContainer) return;
-
-    const mode = getSiteMode();
-    cardContainer.style.setProperty(
-      "--player-card-background",
-      mode === "dark" ? "rgb(39, 39, 39)" : "#ffffff"
-    );
-  }
 
   // Fetch the selected season's teams and fill the list. Returns false if a newer season was chosen meanwhile.
   async function loadTeams() {
@@ -339,19 +364,20 @@ function setupTeamFilter(suffix) {
     if (!selectedTeam || !selectedSeason) return;
     if (team.selectedOptions[0] && team.selectedOptions[0].disabled) return;
 
-    applyCardMode();
+    const query = `season=${selectedSeason}&team=${encodeURIComponent(selectedTeam)}&mode=${mode}`;
 
-    const imgSrc = `/team_card_image?season=${selectedSeason}&team=${encodeURIComponent(selectedTeam)}&mode=${mode}`;
+    ["team", "lineup"].forEach(kind => showTeamImage(kind, `/${kind}_card_image?${query}`, selectedTeam));
+  }
 
-    // The card shown is a smaller WebP; clicking it opens the full-size PNG
-    const cardLink = document.getElementById(`team-card-link-${suffix}`);
-    if (cardLink) cardLink.href = `${imgSrc}&full=1`;
+  function showTeamImage(kind, imgSrc, selectedTeam) {
+    const card = document.getElementById(`${kind}-card-img-${suffix}`);
+    const spinner = document.getElementById(`${kind}-loading-spinner-${suffix}`);
 
     // If this exact card is already showing, the browser won't fire a new
     // load event for an unchanged src, so just make sure it's visible.
     if (card.src === new URL(imgSrc, window.location.href).href) {
       if (spinner) spinner.style.display = "none";
-      card.style.visibility = "visible";
+      card.style.visibility = "";
       return;
     }
 
@@ -360,21 +386,36 @@ function setupTeamFilter(suffix) {
 
     card.onload = () => {
       if (spinner) spinner.style.display = "none";
-      card.style.visibility = "visible";
+      card.style.visibility = "";
     };
 
     card.onerror = () => {
       if (spinner) spinner.style.display = "none";
-      console.error(`Failed to load team card image for ${selectedTeam}`);
+      console.error(`Failed to load ${kind} card image for ${selectedTeam}`);
     };
 
     card.src = imgSrc;
   }
 
-  season.addEventListener("change", loadTeams);
-  generateBtn.addEventListener("click", updateTeamCardImage);
+  const flip = document.getElementById(`team-card-flip-${suffix}`);
 
-  applyCardMode();
+  function setFlipped(flipped) {
+    flip.classList.toggle("flipped", flipped);
+    flip.setAttribute("aria-pressed", String(flipped));
+  }
+
+  flip.addEventListener("click", () => setFlipped(!flip.classList.contains("flipped")));
+  flip.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    event.preventDefault();
+    flip.click();
+  });
+
+  season.addEventListener("change", loadTeams);
+  generateBtn.addEventListener("click", () => {
+    setFlipped(false);   // a newly chosen team starts on its team card
+    updateTeamCardImage();
+  });
 
   (async () => {
     if (preload) season.value = preload.season;
@@ -387,7 +428,7 @@ function setupTeamFilter(suffix) {
     }
   })();
 
-  return { updateTeamCardImage, applyCardMode };
+  return { updateTeamCardImage };
 }
 
 const PRELOAD_CARDS = {
@@ -474,12 +515,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function refreshVisibleCards() {
     playerFilters.forEach(filter => {
-      filter.applyCardMode();
       filter.updateCardImage();
     });
 
     teamFilters.forEach(filter => {
-      filter.applyCardMode();
       filter.updateTeamCardImage();
     });
   }
@@ -509,7 +548,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 });
 
-// ----- Methodologies page: open whatever a link points to (page load, hash change, or in-page link) -----
+// Methodologies page: open whatever a link points to (page load, hash change, or in-page link)
 // Handles a whole section (e.g. #war-model) or a single glossary term (e.g. #term-gsax), which lives inside
 // the glossary section and one of its group dropdowns.
 function openModelWriteup(hash) {
@@ -547,7 +586,7 @@ document.addEventListener("click", (event) => {
   if (link) openModelWriteup(link.getAttribute("href"));
 });
 
-// ----- Glossary search: filter terms, open the groups that have matches, and restore the groups afterward -----
+// Glossary search: filter terms, open the groups that have matches, and restore the groups afterward
 (function setupGlossarySearch() {
   const input = document.getElementById("glossary-search");
   if (!input) return;
@@ -592,7 +631,7 @@ document.addEventListener("click", (event) => {
   });
 })();
 
-// ----- Toggles on the Methodologies page (e.g. AUC / Log Loss / Calibration): one panel visible at a time -----
+// Toggles on the Methodologies page (e.g. AUC / Log Loss / Calibration): one panel visible at a time
 document.querySelectorAll("[data-tabs]").forEach((group) => {
   const tabs = Array.from(group.querySelectorAll('[role="tab"]'));
   const panels = tabs.map((tab) => document.getElementById(tab.getAttribute("aria-controls")));
