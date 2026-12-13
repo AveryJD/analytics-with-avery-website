@@ -53,7 +53,7 @@
   --hover-blue: color-mix(in srgb, var(--primary-blue) 65%, white);
   --hover-red: color-mix(in srgb, var(--primary-red) 65%, white);
 
-  --accent-gradient: linear-gradient(90deg, var(--primary-red), var(--primary-purple), var(--primary-blue));
+  --accent-gradient: linear-gradient(90deg, var(--primary-red) 0%, var(--primary-red) 25%, var(--primary-purple) 50%, var(--primary-blue) 75%, var(--primary-blue) 100%);
   --button-bg: var(--primary-blue);
 
   --main-radius: 0.75rem;
