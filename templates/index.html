@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 
 {% block css_early %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/blog.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/cards.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/blog/blog.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/cards/cards.css') }}">
 {% endblock %}
 
 {% block title %}Home Page | Analytics With Avery{% endblock %}
@@ -10,13 +10,13 @@
 
 {% block og_image %}https://analyticswithavery.com/static/assets/brand/share_image.png{% endblock %}
 
-{% macro card_fan(kind, cards) %}
+{% macro card_fan(cards) %}
   <div class="card-preview">
-    {%- for name in cards %}
+    {%- for name, kind, file in cards %}
     <img
-      src="{{ url_for('static', filename='assets/projects/cards/' ~ ('skater' if kind == 'player' else kind) ~ '_preview_' ~ loop.index ~ '_light.webp') }}"
-      data-light="{{ url_for('static', filename='assets/projects/cards/' ~ ('skater' if kind == 'player' else kind) ~ '_preview_' ~ loop.index ~ '_light.webp') }}"
-      data-dark="{{ url_for('static', filename='assets/projects/cards/' ~ ('skater' if kind == 'player' else kind) ~ '_preview_' ~ loop.index ~ '_dark.webp') }}"
+      src="{{ url_for('static', filename='assets/projects/cards/' ~ file ~ '_light.webp') }}"
+      data-light="{{ url_for('static', filename='assets/projects/cards/' ~ file ~ '_light.webp') }}"
+      data-dark="{{ url_for('static', filename='assets/projects/cards/' ~ file ~ '_dark.webp') }}"
       alt="Sample NHL {{ kind }} card for {{ name }}"
       class="player-card preview-theme-card"
       loading="lazy"
@@ -29,10 +29,6 @@
 {% block content %}
   <section class="hero">
     <h1>Analytics With Avery</h1>
-    <p class="hero-lead">
-      I'm Avery Doiron, a computer science and mathematics student who builds hockey analytics projects and writes about the
-      numbers behind the game. Explore my signature NHL player and team cards, my analytics blog, and more about my work.
-    </p>
   </section>
 
   <div class="section-header">
@@ -43,26 +39,42 @@
   <div class="project-grid">
     <article class="project-card">
       <div class="project-card-body">
-        <h3>NHL Player Cards</h3>
-        <p>Custom stat cards for forwards, defensemen, and goalies, built on my own xG, RAPM, and WAR models.</p>
+        <h3>NHL Player and Team Cards</h3>
+        <p>Custom stat cards for every skater, goalie, team, and lineup built on my own hockey analytics models.</p>
       </div>
-      {{ card_fan('player', ['Macklin Celebrini', 'Miro Heiskanen', 'Ilya Sorokin', 'David Pastrnak']) }}
+      {{ card_fan([
+        ('the Boston Bruins', 'team', 'home_bruins'),
+        ('Ilya Sorokin', 'player', 'skater_preview_3'),
+        ('Miro Heiskanen', 'player', 'skater_preview_2'),
+        ('Macklin Celebrini', 'player', 'skater_preview_1')]) }}
       <div class="project-card-footer">
-        <div class="content-button content-button--left">
-          <a href="/player_cards">View Player Cards</a>
+        <div class="horizontal-buttons horizontal-buttons--left">
+          <div class="content-button"><a href="/player_cards">View Player Cards</a></div>
+          <div class="content-button"><a href="/team_cards">View Team Cards</a></div>
         </div>
       </div>
     </article>
 
     <article class="project-card">
       <div class="project-card-body">
-        <h3>NHL Team Cards</h3>
-        <p>Season snapshots for every team, combining standings, 5v5 results, and Elo rating trends.</p>
+        <h3>NHL Stats and Dashboards</h3>
+        <p>Stat tables and dashboards for every NHL skater, goalie, line, and team back to 2009-2010, including my own xG and WAR numbers and interactive trend graphs and shot maps.</p>
       </div>
-      {{ card_fan('team', ['the Anaheim Ducks', 'the Utah Mammoth', 'the New Jersey Devils', 'the Buffalo Sabres']) }}
+      <div class="preview-grid preview-grid--single">
+        <img
+          src="{{ url_for('static', filename='assets/projects/stats_and_dashboards/stats_preview_light.webp') }}"
+          data-light="{{ url_for('static', filename='assets/projects/stats_and_dashboards/stats_preview_light.webp') }}"
+          data-dark="{{ url_for('static', filename='assets/projects/stats_and_dashboards/stats_preview_dark.webp') }}"
+          alt="Scatter plot of 2025-26 5v5 expected goals for against expected goals against for every NHL team, each shown as its logo"
+          class="player-card preview-theme-card"
+          loading="lazy"
+          decoding="async"
+        >
+      </div>
       <div class="project-card-footer">
-        <div class="content-button content-button--left">
-          <a href="/team_cards">View Team Cards</a>
+        <div class="horizontal-buttons horizontal-buttons--left">
+          <div class="content-button"><a href="/stats/skaters">View Stat Tables</a></div>
+          <div class="content-button"><a href="/dashboards/xy/skaters">View Dashboards</a></div>
         </div>
       </div>
     </article>
