@@ -15,11 +15,28 @@ from functools import lru_cache
 os.environ.setdefault('NHL_CARD_DATA_DIR', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data'))
 
 # Local development only: when LOCAL_DATA_SOURCE is set (to the published data's address or a folder), bring data/ up to date
-# each time the app starts. Render never sets it (it pulls its data in build.sh from DATA_SOURCE), so the live site is unaffected.
-# The card packages read their fonts from data/ as they are imported, so this has to come before the imports below.
+# each time the app starts. It can be set in the environment or in a .env.local file next to this one (a line like
+# LOCAL_DATA_SOURCE=https://...; the file is git-ignored and never deployed). Render has neither (it pulls its data in build.sh
+# from DATA_SOURCE), so the live site is unaffected. The card packages read their fonts from data/ as they are imported, so
+# this has to come before the imports below.
+_local_settings = os.path.join(os.path.dirname(os.path.abspath(__file__)), '.env.local')
+if os.path.isfile(_local_settings):
+    with open(_local_settings) as _file:
+        for _line in _file:
+            _name, _, _value = _line.strip().partition('=')
+            if _name == 'LOCAL_DATA_SOURCE' and _value:
+                os.environ.setdefault(_name, _value.strip())
+
 DATA_PULLED_FILES = 0
+_update_lock = None
 if os.environ.get('LOCAL_DATA_SOURCE'):
+    import fcntl
     from sync_data import pull as pull_data
+    # Held until the databases are rebuilt below, so two local servers starting at once (for example an editor's debugger and flask run)
+    # don't both rebuild the same database; the second one waits, finds the data already current, and starts
+    os.makedirs(os.environ['NHL_CARD_DATA_DIR'], exist_ok=True)
+    _update_lock = open(os.path.join(os.environ['NHL_CARD_DATA_DIR'], '.update.lock'), 'w')
+    fcntl.flock(_update_lock, fcntl.LOCK_EX)
     try:
         DATA_PULLED_FILES = pull_data(os.environ['LOCAL_DATA_SOURCE'], os.environ['NHL_CARD_DATA_DIR'])
     except Exception as error:
@@ -572,6 +589,8 @@ def init_db():
 # The databases are built from the data, so new data means rebuilding them (local development only, see the top of this file)
 if DATA_PULLED_FILES:
     build_databases()
+if _update_lock:
+    _update_lock.close()
 
 
 if __name__ == '__main__':
