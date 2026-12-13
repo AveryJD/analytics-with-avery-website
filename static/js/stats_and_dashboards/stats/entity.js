@@ -49,6 +49,11 @@
     return payload;
   }
 
+  // The site's loading spinner over a table while its stats load
+  const setLoading = (element, loading) => element.classList.toggle("is-loading", loading);
+  // Every table on the page shows it from the start, since the tables are drawn only once the table library and the stats arrive
+  document.querySelectorAll(".stats-entity-table").forEach(element => setLoading(element, true));
+
   // The site's theme: the embedding site defines getSiteMode; the standalone app only sets a class on the page
   // Tables: one Tabulator table per element, drawn in place when the data, the columns or the headings change
   class StatsTableView {
@@ -172,6 +177,7 @@
 
     return {
       async load() {
+        setLoading(standingsEl, true);
         try {
           payload = await getJson(`/api/team/${encodeURIComponent(entityId)}/standings`);
           picker.setTable("standings:history", payload.columns);
@@ -179,6 +185,8 @@
         } catch (error) {
           standingsEl.textContent = `Could not load the standings: ${error.message}`;
           view.table = null;
+        } finally {
+          setLoading(standingsEl, false);
         }
       },
       redraw() { if (payload) view.show(definitions(), payload.rows); },
@@ -243,6 +251,7 @@
     async function load() {
       updateUrl();
       const mine = ++request;
+      Object.values(tables).forEach(table => setLoading(table.view.element, true));
       const war = rosterType === "war";
       if (situationField) situationField.hidden = war; // WAR has no situation split
       const query = (which, type) => `/api/${which}?${new URLSearchParams({
@@ -277,6 +286,8 @@
       } catch (error) {
         if (mine !== request) return;
         Object.values(tables).forEach(table => { table.view.element.textContent = `Could not load stats: ${error.message}`; table.view.table = null; });
+      } finally {
+        if (mine === request) Object.values(tables).forEach(table => setLoading(table.view.element, false));
       }
     }
 
@@ -336,15 +347,20 @@
     return filters.elements.rate.value !== chosen;
   }
 
+  let tableRequest = 0; // a slower, older response never turns the spinner off for a newer one
   async function loadTable() {
     updateUrl();
+    const mine = ++tableRequest;
+    setLoading(seasonTableEl, true);
     try {
       tableHistory = await getJson(historyUrl(form));
-      if (limitRates(form, tableHistory)) return loadTable();
+      if (limitRates(form, tableHistory)) return await loadTable();
       await fillTable(form.elements.rate.value);
     } catch (error) {
       seasonTableEl.textContent = `Could not load stats: ${error.message}`;
       seasonTable.table = null;
+    } finally {
+      if (mine === tableRequest) setLoading(seasonTableEl, false);
     }
   }
 

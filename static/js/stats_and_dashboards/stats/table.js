@@ -316,7 +316,9 @@
         definition.sorter = "string";
         if (index === 0) {
           definition.frozen = true;
-          definition.minWidth = 170;
+          // On a phone the pinned name column is narrower (long names wrap onto two lines) so more stat columns fit beside it
+          definition.minWidth = phoneWidth.matches ? 96 : 170;
+          if (phoneWidth.matches) definition.maxWidth = 110;
         }
         if (column.field === "team") {
           if (API_URL === "/api/teams") {

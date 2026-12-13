@@ -34,7 +34,9 @@
     {% if kind == 'team' %}
     <div class="stats-heading-row"><h2>Team Standings</h2><span id="standings-tools" hidden></span></div>
     <form class="stats-filters stats-panels" id="standings-panels" onsubmit="return false"></form>
+    <hr class="stats-entity-divider">
     <div class="stats-table stats-entity-table" id="team-standings-table"></div>
+    <hr class="stats-entity-divider">
     {% endif %}
 
     <h2>{{ 'Team Stats' if kind == 'team' else 'All Seasons' }}</h2>
@@ -70,7 +72,9 @@
     </form>
     <form class="stats-filters stats-panels" id="player-panels" onsubmit="return false"></form>
 
+    <hr class="stats-entity-divider">
     <div class="stats-table stats-entity-table" id="player-season-table"></div>
+    <hr class="stats-entity-divider">
 
     {% if kind == 'team' %}
     <h2>Player Stats</h2>
@@ -105,7 +109,9 @@
     {% for key, title in (('forwards', 'Forwards'), ('defensemen', 'Defensemen'), ('goalies', 'Goalies')) %}
     <div class="stats-heading-row"><h3>{{ title }}</h3><span id="roster-{{ key }}-tools" hidden></span></div>
     <form class="stats-filters stats-panels" id="roster-{{ key }}-panels" onsubmit="return false"></form>
+    <hr class="stats-entity-divider">
     <div class="stats-table stats-entity-table" id="roster-{{ key }}-table"></div>
+    <hr class="stats-entity-divider">
     {% endfor %}
     {% endif %}
   </div>

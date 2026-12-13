@@ -768,7 +768,7 @@ const StatsDownload = (function () {
 
     const note = document.createElement("p");
     note.className = "update-note";
-    note.textContent = "All data is updated around 4 AM ET every night.";
+    note.textContent = "All data is updated around 3 AM ET every night.";
     wrapper.appendChild(note);
   }
 

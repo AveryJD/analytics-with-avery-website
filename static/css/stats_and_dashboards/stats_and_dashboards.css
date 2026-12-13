@@ -509,6 +509,15 @@ html.dark-mode .team-logo .team-logo-dark {
   flex-direction: column;
   align-items: center;
   margin: 0.9rem 0 0.25rem;
+  padding-top: 0.9rem;
+  border-top: var(--border);
+}
+
+/* The dashboards' update note, with a divider above it that separates it from the dashboard */
+.dash-update-note {
+  margin-top: 0.9rem;
+  padding-top: 0.9rem;
+  border-top: var(--border);
 }
 
 .stats-download {
@@ -839,51 +848,14 @@ html.dark-mode .team-logo .team-logo-dark {
   align-self: flex-end;
 }
 
-/* On phones the filter rows fold behind a Filters button */
+/* Small screens use the same Data Settings button and sections as large ones (there is no separate Filters button); only the layout gets tighter */
 
 .stats-filters-toggle {
   display: none;
 }
 
 @media (max-width: 47.99rem) {
-  .stats-filters-toggle {
-    display: inline-flex;
-    align-items: center;
-    margin: 0 0 0.9rem 0.5rem;
-    padding: 0.4rem 1rem;
-    border: var(--border);
-    border-radius: var(--button-radius);
-    background-color: var(--bg-page);
-    color: var(--text-main);
-    font: inherit;
-    font-size: 0.9rem;
-    font-weight: bold;
-    cursor: pointer;
-  }
-
-  .stats-controls .stats-filter-rows {
-    display: none;
-  }
-
-  /* The table pages keep their search in view; only the filters fold */
-  .stats-controls .stats-filter-rows:has(.stats-searchbar) {
-    display: block;
-  }
-
-  .stats-controls:not(.is-open) .stats-filter-rows:has(.stats-searchbar) > .stats-filter-row,
-  .stats-controls:not(.is-open) .stats-filter-rows:has(.stats-searchbar) .stats-more {
-    display: none;
-  }
-
-  .stats-more-toggle {
-    display: none;
-  }
-
-  .stats-filters .stats-more {
-    display: block;
-  }
-
-  /* The search gets its own line (Aggregate, Columns and Reset settings wrap below it), and the settings under it get some room */
+  /* The search gets its own line, and the buttons and toggles wrap below it */
   .stats-searchbar {
     flex-wrap: wrap;
     gap: 0.75rem 1rem;
@@ -894,18 +866,15 @@ html.dark-mode .team-logo .team-logo-dark {
     max-width: none;
   }
 
-  .stats-filters .stats-more {
-    margin-top: 0.75rem;
+  /* The settings buttons sit left to right and wrap instead of being pushed to the right end */
+  .stats-searchbar .stats-more-toggle {
+    margin-left: 0;
   }
 
   .stats-filters .stats-more .stats-filter-row {
     display: flex;
     flex-wrap: wrap;
     gap: 0.75rem 1.25rem;
-  }
-
-  .stats-controls.is-open .stats-filter-rows {
-    display: block;
   }
 }
 
@@ -1754,6 +1723,7 @@ html.dark-mode .team-logo .team-logo-dark {
 /* The Columns panel is a section of the page like More Settings: under the search row, full width, with a line above it */
 .stats-columns-panel {
   grid-column: 1 / -1;
+  margin-top: 0.75rem; /* the same distance under the buttons as the other dividers */
   padding-top: 0.75rem;
   border-top: var(--border);
 }
@@ -1902,6 +1872,17 @@ html.dark-mode .team-logo .team-logo-dark {
   margin-bottom: 1rem;
 }
 
+/* A line above and below each table on these pages */
+.stats-entity-divider {
+  margin: 0.75rem 0;
+  border: 0;
+  border-top: var(--border);
+}
+
+.stats-entity-table + .stats-entity-divider {
+  margin-top: 0;
+}
+
 /* A line under the filters (toggles, Columns and More Settings sections), separating them from the table */
 #stats-filters,
 #standings-filters,
@@ -2013,5 +1994,44 @@ html.dark-mode .team-logo .team-logo-dark {
 }
 
 .stats-filters.stats-panels:has(.stats-columns-panel:not([hidden])) {
-  margin-bottom: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+/* The last row of an open Data Settings section has no space under it, so the divider is the same distance below the settings buttons as when nothing is open */
+.stats-more > .stats-filter-row:last-child {
+  margin-bottom: 0;
+}
+
+/* On player, goalie and team pages the first divider under the settings buttons is the same distance away in every section */
+.stats-heading-row > h2 {
+  margin-bottom: 0;
+}
+
+#player-filters,
+#roster-filters {
+  margin-bottom: 0.75rem;
+}
+
+/* The line under the settings buttons (the top of the Data Settings or Column Settings section) is always 0.75rem below the buttons; an empty status line takes no space between them */
+.stats-status:empty {
+  display: none;
+}
+
+.stats-filters.is-more-open .stats-more,
+.stats-filters .stats-filter-rows .stats-columns-panel {
+  margin-top: 0.75rem;
+}
+
+/* No gap or margin of the rows' own, so the 0.75rem above is the whole distance (open) and the form's own bottom padding is the whole distance (closed) */
+.stats-filters .stats-filter-rows:has(.stats-searchbar) {
+  row-gap: 0;
+  margin-bottom: 0;
+}
+
+/* On a phone the pinned first column (a player's or team's name) wraps instead of stretching, so more stat columns fit beside it */
+@media (max-width: 47.99rem) {
+  .stats-table .tabulator-cell.tabulator-frozen.tabulator-frozen-left:not(.tabulator-calcs-holder *) {
+    white-space: normal;
+    line-height: 1.2;
+  }
 }
