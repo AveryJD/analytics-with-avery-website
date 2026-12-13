@@ -21,7 +21,6 @@
     <p>Here you can view my custom NHL team and lineup cards built from my own analytics models, combining standings information, 5v5 stats,
       and Elo and SRS ratings into one visual card for any team, as well as player WAR numbers and line combinations on lineup cards.
       Click on the team card to switch between the team view and the lineup view.</p>
-    <p class="update-note">All data is updated around 4 AM ET every night. The date after "Updated" on a card means games up to and including that date are included.</p>
 
     <div class="view-toggle" id="team-view-toggle">
       <button type="button" class="active" data-view="single">Single Card</button>
@@ -148,6 +147,8 @@
         </div>
       </form>
     </div>
+
+    <p class="update-note">All data is updated around 4 AM ET every night. The date after "Updated" on a card means games up to and including that date are included.</p>
   </div>
 
 {% include "cards/team_card_guide.html" %}
