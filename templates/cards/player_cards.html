@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 
 {% block css_early %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/cards.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/docs.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/cards/cards.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/methodologies/docs.css') }}">
 {% endblock %}
 
 {% block title %}NHL Player Cards | Analytics With Avery{% endblock %}
@@ -12,9 +12,12 @@
 
 {% block content %}
   <h1>NHL Player Cards</h1>
+  <nav class="view-toggle card-type-toggle" aria-label="Card type">
+    <a href="/player_cards" class="active" aria-current="page">Player Cards</a>
+    <a href="/team_cards">Team Cards</a>
+  </nav>
 
   <div class="card-section">
-    <h2>NHL Player Cards</h2>
     <p>Here you can view my custom NHL player cards built from my own analytics models (xG, RAPM, WAR), combining player information
       and stats, attribute rankings and percentiles, and season trends into one visual card for any skater or goalie.</p>
 
@@ -69,7 +72,7 @@
 
           <div>
             <label for="player-0">Player</label>
-            <select name="player" id="player-0" required data-selected="{{ selected_card.name if selected_card }}"></select>
+            <select name="player" id="player-0" required></select>
           </div>
         </div>
 
@@ -80,9 +83,7 @@
             <div class="spinner-ring" aria-hidden="true"></div>
           </div>
 
-          <a id="card-link-0" href="" target="_blank">
-            <img id="card-img-0" alt="{{ selected_card.name if selected_card else 'Selected player' }} card">
-          </a>
+          <img id="card-img-0" alt="{{ selected_card.name if selected_card else 'Selected player' }} card">
         </div>
       </form>
     </div>
@@ -128,9 +129,7 @@
             <div class="spinner-ring" aria-hidden="true"></div>
           </div>
 
-          <a id="card-link-1" href="" target="_blank">
-            <img id="card-img-1" alt="Player 1 card">
-          </a>
+          <img id="card-img-1" alt="Player 1 card">
         </div>
       </form>
 
@@ -174,9 +173,7 @@
             <div class="spinner-ring" aria-hidden="true"></div>
           </div>
 
-          <a id="card-link-2" href="" target="_blank">
-            <img id="card-img-2" alt="Player 2 card">
-          </a>
+          <img id="card-img-2" alt="Player 2 card">
         </div>
       </form>
     </div>

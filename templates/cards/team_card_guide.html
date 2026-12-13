@@ -2,180 +2,268 @@
     <details class="model-details">
       <summary><h2>Team Card Guide</h2></summary>
       <div class="model-body">
-        <div class="guide-card" id="team-guide-card" data-guide-card>
-          <div class="guide-card-figure">
-            <div class="guide-card-stage">
-              <img class="guide-card-img guide-card-img-light" src="{{ url_for('static', filename='assets/projects/cards/team_guide_light.webp') }}" alt="Example team card guide for the Vegas Golden Knights" width="2000" height="2500" loading="lazy">
-              <img class="guide-card-img guide-card-img-dark" src="{{ url_for('static', filename='assets/projects/cards/team_guide_dark.webp') }}" alt="" aria-hidden="true" width="2000" height="2500" loading="lazy">
-              {# Standings #}
-              <span class="guide-card-box" data-spot-box="1" style="left: 36.38%; top: 7%; width: 27.25%; height: 16.8%;"></span>
-              {# Season Stats #}
-              <span class="guide-card-box" data-spot-box="2" style="left: 67.69%; top: 7%; width: 27.25%; height: 16.8%;"></span>
-              {# Elo Rating #}
-              <span class="guide-card-box" data-spot-box="3" style="left: 4.19%; top: 30.2%; width: 44%; height: 22.85%;"></span>
-              {# SRS Ranking #}
-              <span class="guide-card-box" data-spot-box="4" style="left: 52.31%; top: 30.2%; width: 44%; height: 22.85%;"></span>
-              {# xGoals For #}
-              <span class="guide-card-box" data-spot-box="5" style="left: 5.44%; top: 59.15%; width: 25.69%; height: 5.95%;"></span>
-              {# Goals For #}
-              <span class="guide-card-box" data-spot-box="6" style="left: 5.44%; top: 65.5%; width: 25.69%; height: 5.95%;"></span>
-              {# Corsi For #}
-              <span class="guide-card-box" data-spot-box="7" style="left: 5.44%; top: 71.85%; width: 25.69%; height: 5.95%;"></span>
-              {# Shooting % #}
-              <span class="guide-card-box" data-spot-box="8" style="left: 5.44%; top: 78.2%; width: 25.69%; height: 5.95%;"></span>
-              {# Penalty Minutes Drawn #}
-              <span class="guide-card-box" data-spot-box="9" style="left: 5.44%; top: 84.55%; width: 25.69%; height: 5.95%;"></span>
-              {# xGoals Against #}
-              <span class="guide-card-box" data-spot-box="10" style="left: 37.31%; top: 59.15%; width: 25.69%; height: 5.95%;"></span>
-              {# Goals Against #}
-              <span class="guide-card-box" data-spot-box="11" style="left: 37.31%; top: 65.5%; width: 25.69%; height: 5.95%;"></span>
-              {# Corsi Against #}
-              <span class="guide-card-box" data-spot-box="12" style="left: 37.31%; top: 71.85%; width: 25.69%; height: 5.95%;"></span>
-              {# Save % #}
-              <span class="guide-card-box" data-spot-box="13" style="left: 37.31%; top: 78.2%; width: 25.69%; height: 5.95%;"></span>
-              {# Penalty Minutes Taken #}
-              <span class="guide-card-box" data-spot-box="14" style="left: 37.31%; top: 84.55%; width: 25.69%; height: 5.95%;"></span>
-              {# 5v4 xGoals For #}
-              <span class="guide-card-box" data-spot-box="15" style="left: 69.19%; top: 59.15%; width: 25.69%; height: 5.95%;"></span>
-              {# 5v4 Goals For #}
-              <span class="guide-card-box" data-spot-box="16" style="left: 69.19%; top: 65.5%; width: 25.69%; height: 5.95%;"></span>
-              {# 4v5 xGoals Against #}
-              <span class="guide-card-box" data-spot-box="17" style="left: 69.19%; top: 78.25%; width: 25.69%; height: 5.95%;"></span>
-              {# 4v5 Goals Against #}
-              <span class="guide-card-box" data-spot-box="18" style="left: 69.19%; top: 84.6%; width: 25.69%; height: 5.95%;"></span>
+        <div class="guide-card-tabs" role="tablist" aria-label="Example card type">
+          <button type="button" class="guide-card-tab" role="tab" aria-selected="true" data-card-tab="team-guide">Team Card</button>
+          <button type="button" class="guide-card-tab" role="tab" aria-selected="false" data-card-tab="lineup-guide">Lineup Card</button>
+        </div>
+        <div class="guide-card-tab-stack">
+          <div id="team-guide" data-card-tab-panel>
+            <div class="guide-card" id="team-guide-card" data-guide-card>
+              <div class="guide-card-figure">
+                <div class="guide-card-stage">
+                  <img class="guide-card-img guide-card-img-light" src="{{ url_for('static', filename='assets/projects/cards/team_guide_light.webp') }}" alt="Example team card guide for the Vegas Golden Knights" width="2000" height="2500" loading="lazy">
+                  <img class="guide-card-img guide-card-img-dark" src="{{ url_for('static', filename='assets/projects/cards/team_guide_dark.webp') }}" alt="" aria-hidden="true" width="2000" height="2500" loading="lazy">
+                  {# Standings #}
+                  <span class="guide-card-box" data-spot-box="1" style="left: 36.38%; top: 7%; width: 27.25%; height: 16.8%;"></span>
+                  {# Season Stats #}
+                  <span class="guide-card-box" data-spot-box="2" style="left: 67.69%; top: 7%; width: 27.25%; height: 16.8%;"></span>
+                  {# Elo Rating #}
+                  <span class="guide-card-box" data-spot-box="3" style="left: 4.19%; top: 30.2%; width: 44%; height: 22.85%;"></span>
+                  {# SRS Ranking #}
+                  <span class="guide-card-box" data-spot-box="4" style="left: 52.31%; top: 30.2%; width: 44%; height: 22.85%;"></span>
+                  {# xGoals For #}
+                  <span class="guide-card-box" data-spot-box="5" style="left: 5.44%; top: 59.15%; width: 25.69%; height: 5.95%;"></span>
+                  {# Goals For #}
+                  <span class="guide-card-box" data-spot-box="6" style="left: 5.44%; top: 65.5%; width: 25.69%; height: 5.95%;"></span>
+                  {# Corsi For #}
+                  <span class="guide-card-box" data-spot-box="7" style="left: 5.44%; top: 71.85%; width: 25.69%; height: 5.95%;"></span>
+                  {# Shooting % #}
+                  <span class="guide-card-box" data-spot-box="8" style="left: 5.44%; top: 78.2%; width: 25.69%; height: 5.95%;"></span>
+                  {# Penalty Minutes Drawn #}
+                  <span class="guide-card-box" data-spot-box="9" style="left: 5.44%; top: 84.55%; width: 25.69%; height: 5.95%;"></span>
+                  {# xGoals Against #}
+                  <span class="guide-card-box" data-spot-box="10" style="left: 37.31%; top: 59.15%; width: 25.69%; height: 5.95%;"></span>
+                  {# Goals Against #}
+                  <span class="guide-card-box" data-spot-box="11" style="left: 37.31%; top: 65.5%; width: 25.69%; height: 5.95%;"></span>
+                  {# Corsi Against #}
+                  <span class="guide-card-box" data-spot-box="12" style="left: 37.31%; top: 71.85%; width: 25.69%; height: 5.95%;"></span>
+                  {# Save % #}
+                  <span class="guide-card-box" data-spot-box="13" style="left: 37.31%; top: 78.2%; width: 25.69%; height: 5.95%;"></span>
+                  {# Penalty Minutes Taken #}
+                  <span class="guide-card-box" data-spot-box="14" style="left: 37.31%; top: 84.55%; width: 25.69%; height: 5.95%;"></span>
+                  {# 5v4 xGoals For #}
+                  <span class="guide-card-box" data-spot-box="15" style="left: 69.19%; top: 59.15%; width: 25.69%; height: 5.95%;"></span>
+                  {# 5v4 Goals For #}
+                  <span class="guide-card-box" data-spot-box="16" style="left: 69.19%; top: 65.5%; width: 25.69%; height: 5.95%;"></span>
+                  {# 4v5 xGoals Against #}
+                  <span class="guide-card-box" data-spot-box="17" style="left: 69.19%; top: 78.25%; width: 25.69%; height: 5.95%;"></span>
+                  {# 4v5 Goals Against #}
+                  <span class="guide-card-box" data-spot-box="18" style="left: 69.19%; top: 84.6%; width: 25.69%; height: 5.95%;"></span>
+                </div>
+              </div>
+              <div class="guide-card-side">
+                <div class="guide-card-panel" aria-live="polite">
+                  <div class="guide-card-note" data-spot-note="0">
+                    <h3>Learn More About Each Section</h3>
+                    <p>Hover over or click/tap any part of the card to see what it means.</p>
+                  </div>
+                  <div class="guide-card-note" data-spot-note="1">
+                    <h3>Standings</h3>
+                    <p>
+                      The team's standing placement for the given season. Their record (wins-losses-overtime/shootout losses), standing points, point
+                      percentage (points earned divided by points available), their rank in their division, and their rank league wide.
+                    </p>
+                  </div>
+                  <div class="guide-card-note" data-spot-note="2">
+                    <h3>Season Stats</h3>
+                    <p>
+                      Stats from the given season only, in all situations. The team's goals and expected goals for and against per game (GF/GP, GA/GP, xGF/GP,
+                      xGA/GP), and its 5v5 expected goal share (xGF%, the share of 5v5 expected goals the team created).
+                    </p>
+                  </div>
+                  <div class="guide-card-note" data-spot-note="3">
+                    <h3>Elo Rating</h3>
+                    <p>
+                      The team's Elo rating after each game of the season. The rating updates after every game based on how the result compared to what was
+                      expected. To see how Elo is calculated, check out the <a href="/methodologies/elo">methodologies page</a>.
+                    </p>
+                  </div>
+                  <div class="guide-card-note" data-spot-note="4">
+                    <h3>SRS Ranking</h3>
+                    <p>
+                      The team's league rank in the Simple Rating System (SRS) in each of the last five seasons. SRS rates a team by how many goals per game
+                      better or worse than an average team it was, adjusted for the opponents it played and for home ice. To see how SRS is calculated, check
+                      out the <a href="/methodologies/srs">methodologies page</a>.
+                    </p>
+                  </div>
+                  <div class="guide-card-note" data-spot-note="5">
+                    <h3>xGoals For</h3>
+                    <p>
+                      The team's expected goals for (xGF) at 5v5, rated per 60 minutes and for the given season only (not weighted). It's the team's total
+                      chance of scoring on their own unblocked shot attempts, based on where and how each was taken, measuring the quality of their shots. To
+                      see how xG is calculated, check out the <a href="/methodologies">methodologies page</a>.
+                    </p>
+                  </div>
+                  <div class="guide-card-note" data-spot-note="6">
+                    <h3>Goals For</h3>
+                    <p>The team's goals scored at 5v5, rated per 60 minutes and for the given season only (not weighted).</p>
+                  </div>
+                  <div class="guide-card-note" data-spot-note="7">
+                    <h3>Corsi For</h3>
+                    <p>
+                      The team's shot attempts at 5v5, rated per 60 minutes and for the given season only (not weighted). Shot attempts (Corsi) include shots on
+                      goal, missed shots, and blocked shots.
+                    </p>
+                  </div>
+                  <div class="guide-card-note" data-spot-note="8">
+                    <h3>Shooting %</h3>
+                    <p>
+                      The team's shooting percentage (SH%) at 5v5 for the given season only (not weighted). Shooting percentage is calculated as goals divided
+                      by shots on goal.
+                    </p>
+                  </div>
+                  <div class="guide-card-note" data-spot-note="9">
+                    <h3>Penalty Minutes Drawn</h3>
+                    <p>
+                      The minutes of the minor and major penalties the other team took at 5v5 against this team (misconducts and fighting majors are not counted, since neither gives a power play), which give
+                      this team a power play, rated per 60 minutes (shown as MM:SS) and for the given season only (not weighted).
+                    </p>
+                  </div>
+                  <div class="guide-card-note" data-spot-note="10">
+                    <h3>xGoals Against</h3>
+                    <p>
+                      The team's expected goals against (xGA) at 5v5, rated per 60 minutes and for the given season only (not weighted). It's the total chance
+                      of scoring on the unblocked shot attempts the team allowed, measuring the quality of the shots they allowed. To see how xG is
+                      calculated, check out the <a href="/methodologies/xg">methodologies page</a>.
+                    </p>
+                  </div>
+                  <div class="guide-card-note" data-spot-note="11">
+                    <h3>Goals Against</h3>
+                    <p>The team's goals allowed at 5v5, rated per 60 minutes and for the given season only (not weighted).</p>
+                  </div>
+                  <div class="guide-card-note" data-spot-note="12">
+                    <h3>Corsi Against</h3>
+                    <p>The team's shot attempts allowed at 5v5, rated per 60 minutes and for the given season only (not weighted).</p>
+                  </div>
+                  <div class="guide-card-note" data-spot-note="13">
+                    <h3>Save %</h3>
+                    <p>
+                      The team's save percentage (SV%) at 5v5 for the given season only (not weighted). Save percentage is calculated as saves divided by
+                      shots on goal.
+                    </p>
+                  </div>
+                  <div class="guide-card-note" data-spot-note="14">
+                    <h3>Penalty Minutes Taken</h3>
+                    <p>
+                      The minutes of the minor and major penalties the team took at 5v5 (misconducts and fighting majors are not counted, since neither gives a power play), which give the other team a power
+                      play, rated per 60 minutes (shown as MM:SS) and for the given season only (not weighted).
+                    </p>
+                  </div>
+                  <div class="guide-card-note" data-spot-note="15">
+                    <h3>5v4 xGoals For</h3>
+                    <p>
+                      The team's expected goals for (xGF) at 5v4, rated per 2 minutes of 5v4 time for the given season only (not weighted). To see
+                      how xG is calculated, check out the <a href="/methodologies/xg">methodologies page</a>.
+                    </p>
+                  </div>
+                  <div class="guide-card-note" data-spot-note="16">
+                    <h3>5v4 Goals For</h3>
+                    <p>The team's goals scored at 5v4, rated per 2 minutes of 5v4 time for the given season only (not weighted).</p>
+                  </div>
+                  <div class="guide-card-note" data-spot-note="17">
+                    <h3>4v5 xGoals Against</h3>
+                    <p>
+                      The team's expected goals against (xGA) at 4v5, rated per 2 minutes of 4v5 time for the given season only (not weighted).
+                      To see how xG is calculated, check out the <a href="/methodologies/xg">methodologies page</a>.
+                    </p>
+                  </div>
+                  <div class="guide-card-note" data-spot-note="18">
+                    <h3>4v5 Goals Against</h3>
+                    <p>The team's goals allowed at 4v5, rated per 2 minutes of 4v5 time for the given season only (not weighted).</p>
+                  </div>
+                </div>
+                <div class="percentile-guide">
+                  <h3>How to Read a Percentile Bar</h3>
+                  <p class="percentile-guide-lead">
+                    Every stat has a name (the text on the left), the team's value (the number on the right), and a percentile bar. The percentile bar shows
+                    how the team ranks among all teams that season. The number on the bar is the percentile, which is the percentage of teams that the team
+                    ranks higher than. Stats where less is better, such as goals against, are flipped so a high percentile is always good.
+                  </p>
+                  <div class="percentile-guide-example">
+                    <img class="percentile-guide-img percentile-guide-img-light" src="{{ url_for('static', filename='assets/projects/cards/team_percentile_guide_light.webp') }}" alt="An example stat from a card: the stat name and its value above a percentile bar filled up to the percentile" width="528" height="167" loading="lazy">
+                    <img class="percentile-guide-img percentile-guide-img-dark" src="{{ url_for('static', filename='assets/projects/cards/team_percentile_guide_dark.webp') }}" alt="" aria-hidden="true" width="528" height="167" loading="lazy">
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
-          <div class="guide-card-side">
-            <div class="guide-card-panel" aria-live="polite">
-              <div class="guide-card-note" data-spot-note="0">
-                <h3>Learn More About Each Section</h3>
-                <p>Hover over or click/tap any part of the card to see what it means.</p>
+          <div id="lineup-guide" data-card-tab-panel hidden>
+            <div class="guide-card" id="lineup-guide-card" data-guide-card>
+              <div class="guide-card-figure">
+                <div class="guide-card-stage">
+                  <img class="guide-card-img guide-card-img-light" src="{{ url_for('static', filename='assets/projects/cards/lineup_guide_light.webp') }}" alt="Example lineup card guide for the Buffalo Sabres" width="2000" height="2500" loading="lazy">
+                  <img class="guide-card-img guide-card-img-dark" src="{{ url_for('static', filename='assets/projects/cards/lineup_guide_dark.webp') }}" alt="" aria-hidden="true" width="2000" height="2500" loading="lazy">
+                  {# Forwards #}
+                  <span class="guide-card-box" data-spot-box="1" style="left: 3%; top: 8%; width: 55.15%; height: 29.2%;"></span>
+                  {# Defensemen #}
+                  <span class="guide-card-box" data-spot-box="2" style="left: 3%; top: 38.4%; width: 55.15%; height: 23.04%;"></span>
+                  {# Goalies #}
+                  <span class="guide-card-box" data-spot-box="3" style="left: 3%; top: 62.64%; width: 55.15%; height: 16.88%;"></span>
+                  {# Extras #}
+                  <span class="guide-card-box" data-spot-box="4" style="left: 3%; top: 80.72%; width: 55.15%; height: 10.68%;"></span>
+                  {# Power Play #}
+                  <span class="guide-card-box" data-spot-box="5" style="left: 59.65%; top: 8%; width: 37.35%; height: 47.88%;"></span>
+                  {# Penalty Kill #}
+                  <span class="guide-card-box" data-spot-box="6" style="left: 59.65%; top: 57.08%; width: 37.35%; height: 34.32%;"></span>
+                </div>
               </div>
-              <div class="guide-card-note" data-spot-note="1">
-                <h3>Standings</h3>
-                <p>
-                  The team's standing placement for the given season. Their record (wins-losses-overtime/shootout losses), standing points, point
-                  percentage (points earned divided by points available), their rank in their division, and their rank league wide.
-                </p>
-              </div>
-              <div class="guide-card-note" data-spot-note="2">
-                <h3>Season Stats</h3>
-                <p>
-                  Stats from the given season only, in all situations. The team's goals and expected goals for and against per game (GF/GP, GA/GP, xGF/GP,
-                  xGA/GP), and its 5v5 expected goal share (xGF%, the share of 5v5 expected goals the team created).
-                </p>
-              </div>
-              <div class="guide-card-note" data-spot-note="3">
-                <h3>Elo Rating</h3>
-                <p>
-                  The team's Elo rating after each game of the season. The rating updates after every game based on how the result compared to what was
-                  expected. To see how Elo is calculated, check out the <a href="/methodologies#elo-model">methodologies page</a>.
-                </p>
-              </div>
-              <div class="guide-card-note" data-spot-note="4">
-                <h3>SRS Ranking</h3>
-                <p>
-                  The team's league rank in the Simple Rating System (SRS) in each of the last five seasons. SRS rates a team by how many goals per game
-                  better or worse than an average team it was, adjusted for the opponents it played and for home ice. To see how SRS is calculated, check
-                  out the <a href="/methodologies#srs-model">methodologies page</a>.
-                </p>
-              </div>
-              <div class="guide-card-note" data-spot-note="5">
-                <h3>xGoals For</h3>
-                <p>
-                  The team's expected goals for (xGF) at 5v5, rated per 60 minutes and for the given season only (not weighted). It's the team's total
-                  chance of scoring on their own unblocked shot attempts, based on where and how each was taken, measuring the quality of their shots. To
-                  see how xG is calculated, check out the <a href="/methodologies">methodologies page</a>.
-                </p>
-              </div>
-              <div class="guide-card-note" data-spot-note="6">
-                <h3>Goals For</h3>
-                <p>The team's goals scored at 5v5, rated per 60 minutes and for the given season only (not weighted).</p>
-              </div>
-              <div class="guide-card-note" data-spot-note="7">
-                <h3>Corsi For</h3>
-                <p>
-                  The team's shot attempts at 5v5, rated per 60 minutes and for the given season only (not weighted). Shot attempts (Corsi) include shots on
-                  goal, missed shots, and blocked shots.
-                </p>
-              </div>
-              <div class="guide-card-note" data-spot-note="8">
-                <h3>Shooting %</h3>
-                <p>
-                  The team's shooting percentage (SH%) at 5v5 for the given season only (not weighted). Shooting percentage is calculated as goals divided
-                  by shots on goal.
-                </p>
-              </div>
-              <div class="guide-card-note" data-spot-note="9">
-                <h3>Penalty Minutes Drawn</h3>
-                <p>
-                  The minutes of the minor and major penalties the other team took at 5v5 against this team (misconducts and fighting majors are not counted, since neither gives a power play), which give
-                  this team a power play, rated per 60 minutes (shown as MM:SS) and for the given season only (not weighted).
-                </p>
-              </div>
-              <div class="guide-card-note" data-spot-note="10">
-                <h3>xGoals Against</h3>
-                <p>
-                  The team's expected goals against (xGA) at 5v5, rated per 60 minutes and for the given season only (not weighted). It's the total chance
-                  of scoring on the unblocked shot attempts the team allowed, measuring the quality of the shots they allowed. To see how xG is
-                  calculated, check out the <a href="/methodologies#xg-model">methodologies page</a>.
-                </p>
-              </div>
-              <div class="guide-card-note" data-spot-note="11">
-                <h3>Goals Against</h3>
-                <p>The team's goals allowed at 5v5, rated per 60 minutes and for the given season only (not weighted).</p>
-              </div>
-              <div class="guide-card-note" data-spot-note="12">
-                <h3>Corsi Against</h3>
-                <p>The team's shot attempts allowed at 5v5, rated per 60 minutes and for the given season only (not weighted).</p>
-              </div>
-              <div class="guide-card-note" data-spot-note="13">
-                <h3>Save %</h3>
-                <p>
-                  The team's save percentage (SV%) at 5v5 for the given season only (not weighted). Save percentage is calculated as saves divided by
-                  shots on goal.
-                </p>
-              </div>
-              <div class="guide-card-note" data-spot-note="14">
-                <h3>Penalty Minutes Taken</h3>
-                <p>
-                  The minutes of the minor and major penalties the team took at 5v5 (misconducts and fighting majors are not counted, since neither gives a power play), which give the other team a power
-                  play, rated per 60 minutes (shown as MM:SS) and for the given season only (not weighted).
-                </p>
-              </div>
-              <div class="guide-card-note" data-spot-note="15">
-                <h3>5v4 xGoals For</h3>
-                <p>
-                  The team's expected goals for (xGF) at 5v4, rated per 2 minutes of 5v4 time for the given season only (not weighted). To see
-                  how xG is calculated, check out the <a href="/methodologies#xg-model">methodologies page</a>.
-                </p>
-              </div>
-              <div class="guide-card-note" data-spot-note="16">
-                <h3>5v4 Goals For</h3>
-                <p>The team's goals scored at 5v4, rated per 2 minutes of 5v4 time for the given season only (not weighted).</p>
-              </div>
-              <div class="guide-card-note" data-spot-note="17">
-                <h3>4v5 xGoals Against</h3>
-                <p>
-                  The team's expected goals against (xGA) on the at 4v5, rated per 2 minutes of 4v5 time for the given season only (not weighted).
-                  To see how xG is calculated, check out the <a href="/methodologies#xg-model">methodologies page</a>.
-                </p>
-              </div>
-              <div class="guide-card-note" data-spot-note="18">
-                <h3>4v5 Goals Against</h3>
-                <p>The team's goals allowed at 4v5, rated per 2 minutes of 4v5 time for the given season only (not weighted).</p>
-              </div>
-            </div>
-            <div class="percentile-guide">
-              <h3>How to Read a Percentile Bar</h3>
-              <p class="percentile-guide-lead">
-                Every stat has a name (the text on the left), the team's value (the number on the right), and a percentile bar. The percentile bar shows
-                how the team ranks among all teams that season. The number on the bar is the percentile, which is the percentage of teams that the team
-                ranks higher than. Stats where less is better, such as goals against, are flipped so a high percentile is always good.
-              </p>
-              <div class="percentile-guide-example">
-                <img class="percentile-guide-img percentile-guide-img-light" src="{{ url_for('static', filename='assets/projects/cards/team_percentile_guide_light.webp') }}" alt="An example stat from a card: the stat name and its value above a percentile bar filled up to the percentile" width="528" height="167" loading="lazy">
-                <img class="percentile-guide-img percentile-guide-img-dark" src="{{ url_for('static', filename='assets/projects/cards/team_percentile_guide_dark.webp') }}" alt="" aria-hidden="true" width="528" height="167" loading="lazy">
+              <div class="guide-card-side">
+                <div class="guide-card-panel" aria-live="polite">
+                  <div class="guide-card-note" data-spot-note="0">
+                    <h3>Learn More About Each Section</h3>
+                    <p>
+                      Hover over or click/tap any part of the card to see what it means. The lines and units are worked out from ice time, so they may not match the team's
+                      official lineup. The current season only includes players on the roster now.
+                    </p>
+                  </div>
+                  <div class="guide-card-note" data-spot-note="1">
+                    <h3>Forwards</h3>
+                    <p>
+                      The team's four forward lines, with the top line first and each line shown as left wing, center, and right wing. The 12 forwards are chosen by ice time per game, and are grouped by who played together most at 5v5. Each bar is the player's 5v5 WAR percentile among forwards. It covers 5v5 offense and defense, leaving out finishing and penalties. To see how WAR is calculated, check out the <a href="/methodologies/war">methodologies page</a>.
+                    </p>
+                  </div>
+                  <div class="guide-card-note" data-spot-note="2">
+                    <h3>Defensemen</h3>
+                    <p>
+                      The team's three defense pairs, with the top pair first. The six defensemen are chosen and paired the same way as the forwards, with left shots usually on the left. Each bar is the player's 5v5 WAR percentile among defensemen.
+                    </p>
+                  </div>
+                  <div class="guide-card-note" data-spot-note="3">
+                    <h3>Goalies</h3>
+                    <p>
+                      The team's two goalies with the most ice time, with the one who played more on top. Each bar is the goalie's 5v5 WAR percentile among goalies.
+                    </p>
+                  </div>
+                  <div class="guide-card-note" data-spot-note="4">
+                    <h3>Extras</h3>
+                    <p>
+                      Up to three players who aren't in the lineup above but have played enough to be ranked, chosen by total ice time. Each bar is the player's 5v5 WAR percentile for their position.
+                    </p>
+                  </div>
+                  <div class="guide-card-note" data-spot-note="5">
+                    <h3>Power Play</h3>
+                    <p>
+                      The team's two power play units of five players, with the first unit on top. The players are chosen by power play ice time per game and grouped by who played together. Each bar is the player's 5v4 WAR percentile for their position.
+                    </p>
+                  </div>
+                  <div class="guide-card-note" data-spot-note="6">
+                    <h3>Penalty Kill</h3>
+                    <p>
+                      The team's two penalty kill units of four players, with the first unit on top. The players are chosen by penalty kill ice time per game and grouped by who played together. Each bar is the player's 4v5 WAR percentile for their position.
+                    </p>
+                  </div>
+                </div>
+                <div class="percentile-guide">
+                  <h3>How to Read a Percentile Bar</h3>
+                  <p class="percentile-guide-lead">
+                    Every player has their name above a percentile bar. The number on the bar is the percentile, which is the percentage of players at the same position that the
+                    player ranks higher than, using WAR weighted over the past three seasons.
+                  </p>
+                  <div class="percentile-guide-example">
+                    <img class="percentile-guide-img percentile-guide-img-light" src="{{ url_for('static', filename='assets/projects/cards/lineup_percentile_guide_light.webp') }}" alt="An example player from a lineup card: the player name above a percentile bar filled up to the percentile" width="380" height="146" loading="lazy">
+                    <img class="percentile-guide-img percentile-guide-img-dark" src="{{ url_for('static', filename='assets/projects/cards/lineup_percentile_guide_dark.webp') }}" alt="" aria-hidden="true" width="380" height="146" loading="lazy">
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -183,4 +271,4 @@
       </div>
     </details>
   </div>
-  <script src="{{ url_for('static', filename='js/guide_card.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/cards/guide_card.js') }}" defer></script>

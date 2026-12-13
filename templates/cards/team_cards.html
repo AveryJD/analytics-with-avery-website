@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 
 {% block css_early %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/cards.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/docs.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/cards/cards.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/methodologies/docs.css') }}">
 {% endblock %}
 
 {% block title %}NHL Team Cards | Analytics With Avery{% endblock %}
@@ -12,11 +12,15 @@
 
 {% block content %}
   <h1>NHL Team Cards</h1>
+  <nav class="view-toggle card-type-toggle" aria-label="Card type">
+    <a href="/player_cards">Player Cards</a>
+    <a href="/team_cards" class="active" aria-current="page">Team Cards</a>
+  </nav>
 
   <div class="card-section">
-    <h2>NHL Team Cards</h2>
-    <p>Here you can view my custom NHL team cards built from my own analytics models, combining standings information, 5v5 stats,
-      and Elo and SRS ratings into one visual card for any team.</p>
+    <p>Here you can view my custom NHL team and lineup cards built from my own analytics models, combining standings information, 5v5 stats,
+      and Elo and SRS ratings into one visual card for any team, as well as player WAR numbers and line combinations on lineup cards.
+      Click on the team card to switch between the team view and the lineup view.</p>
 
     <div class="view-toggle" id="team-view-toggle">
       <button type="button" class="active" data-view="single">Single Card</button>
@@ -45,14 +49,21 @@
 
         <button type="button" class="generate-button">Generate Card</button>
 
-        <div class="player-card">
-          <div id="team-loading-spinner-0" class="card-loading-spinner">
-            <div class="spinner-ring" aria-hidden="true"></div>
+        <div class="player-card card-flip" id="team-card-flip-0" role="button" tabindex="0" aria-pressed="false" aria-label="Flip between the team card and the lineup card">
+          <div class="card-flip-inner">
+            <div class="card-face card-face-front">
+              <div id="team-loading-spinner-0" class="card-loading-spinner">
+                <div class="spinner-ring" aria-hidden="true"></div>
+              </div>
+              <img id="team-card-img-0" alt="Selected team card">
+            </div>
+            <div class="card-face card-face-back">
+              <div id="lineup-loading-spinner-0" class="card-loading-spinner">
+                <div class="spinner-ring" aria-hidden="true"></div>
+              </div>
+              <img id="lineup-card-img-0" alt="Selected lineup card">
+            </div>
           </div>
-
-          <a id="team-card-link-0" href="" target="_blank">
-            <img id="team-card-img-0" alt="Selected team card">
-          </a>
         </div>
       </form>
     </div>
@@ -79,14 +90,21 @@
 
         <button type="button" class="generate-button">Generate Card</button>
 
-        <div class="player-card">
-          <div id="team-loading-spinner-1" class="card-loading-spinner">
-            <div class="spinner-ring" aria-hidden="true"></div>
+        <div class="player-card card-flip" id="team-card-flip-1" role="button" tabindex="0" aria-pressed="false" aria-label="Flip between the team card and the lineup card">
+          <div class="card-flip-inner">
+            <div class="card-face card-face-front">
+              <div id="team-loading-spinner-1" class="card-loading-spinner">
+                <div class="spinner-ring" aria-hidden="true"></div>
+              </div>
+              <img id="team-card-img-1" alt="Team 1 card">
+            </div>
+            <div class="card-face card-face-back">
+              <div id="lineup-loading-spinner-1" class="card-loading-spinner">
+                <div class="spinner-ring" aria-hidden="true"></div>
+              </div>
+              <img id="lineup-card-img-1" alt="Team 1 lineup card">
+            </div>
           </div>
-
-          <a id="team-card-link-1" href="" target="_blank">
-            <img id="team-card-img-1" alt="Team 1 card">
-          </a>
         </div>
       </form>
 
@@ -111,14 +129,21 @@
 
         <button type="button" class="generate-button">Generate Card</button>
 
-        <div class="player-card">
-          <div id="team-loading-spinner-2" class="card-loading-spinner">
-            <div class="spinner-ring" aria-hidden="true"></div>
+        <div class="player-card card-flip" id="team-card-flip-2" role="button" tabindex="0" aria-pressed="false" aria-label="Flip between the team card and the lineup card">
+          <div class="card-flip-inner">
+            <div class="card-face card-face-front">
+              <div id="team-loading-spinner-2" class="card-loading-spinner">
+                <div class="spinner-ring" aria-hidden="true"></div>
+              </div>
+              <img id="team-card-img-2" alt="Team 2 card">
+            </div>
+            <div class="card-face card-face-back">
+              <div id="lineup-loading-spinner-2" class="card-loading-spinner">
+                <div class="spinner-ring" aria-hidden="true"></div>
+              </div>
+              <img id="lineup-card-img-2" alt="Team 2 lineup card">
+            </div>
           </div>
-
-          <a id="team-card-link-2" href="" target="_blank">
-            <img id="team-card-img-2" alt="Team 2 card">
-          </a>
         </div>
       </form>
     </div>

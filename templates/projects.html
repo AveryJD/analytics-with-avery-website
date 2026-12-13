@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
 {% block css_early %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/cards.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/cards/cards.css') }}">
 {% endblock %}
 
 {% block title %}Projects | Analytics With Avery{% endblock %}
@@ -16,69 +16,79 @@
     <h2>What's on This Page</h2>
     <p>
       This page displays my hockey analytics projects, including custom NHL player cards, custom NHL team cards, interactive
-      NHL stats and dashboards, and a genetic algorithm for generating optimized NHL schedules. The code for all of my projects is fully available on my <a href="https://github.com/AveryJD" target="_blank">GitHub</a>.
+      NHL stats and dashboards, and a genetic algorithm for generating optimized NHL schedules. The code for all of my projects is available on my <a href="https://github.com/AveryJD" target="_blank">GitHub</a>.
     </p>
-
-    <div class="horizontal-buttons horizontal-buttons--left">
-      <div class="content-button content-button--secondary"><a href="#player-cards">Player Cards</a></div>
-      <div class="content-button content-button--secondary"><a href="#team-cards">Team Cards</a></div>
-      <div class="content-button content-button--secondary"><a href="#other-projects">Other Projects</a></div>
-    </div>
   </div>
 
-  <div id="player-cards" class="panel project-panel">
+  <div id="cards" class="panel project-panel">
     <div class="project-panel-text">
-      <h2>NHL Player Cards</h2>
+      <h2>NHL Player and Team Cards</h2>
       <p>
-        I've created NHL player stat cards that combine advanced analytics, custom models, and clean visuals to highlight player performance.
-        You can explore over 12,900 individual cards of forwards, defensemen, and goalies from the past 18 seasons!
+        I've created NHL player and team stat cards that combine advanced analytics, custom models, and clean visuals to highlight
+        player and team performance. You can explore over 12,900 individual cards of forwards, defensemen, and goalies, and over 550
+        team cards, from the past 18 seasons!
       </p>
 
-      <div class="content-button content-button--left">
-        <a href="/player_cards">View Player Cards</a>
+      <div class="horizontal-buttons horizontal-buttons--left">
+        <div class="content-button"><a href="/player_cards">View Player Cards</a></div>
+        <div class="content-button"><a href="/team_cards">View Team Cards</a></div>
       </div>
     </div>
 
     <div class="project-panel-preview">
-      <div class="player-card">
-        <img
-          src="{{ url_for('static', filename='assets/projects/cards/skater_preview_0_light.webp') }}"
-          data-light="{{ url_for('static', filename='assets/projects/cards/skater_preview_0_light.webp') }}"
-          data-dark="{{ url_for('static', filename='assets/projects/cards/skater_preview_0_dark.webp') }}"
-          alt="Sample NHL player card for Moritz Seider showing WAR, 5v5 offense/defense, and season trends"
-          class="preview-theme-card"
-          loading="lazy"
-          decoding="async"
-        >
+      <div class="card-pair">
+        <div class="player-card card-pair-team">
+          <img
+            src="{{ url_for('static', filename='assets/projects/cards/team_preview_0_light.webp') }}"
+            data-light="{{ url_for('static', filename='assets/projects/cards/team_preview_0_light.webp') }}"
+            data-dark="{{ url_for('static', filename='assets/projects/cards/team_preview_0_dark.webp') }}"
+            alt="Sample NHL team card for the New York Rangers showing standings, 5v5 stats, and Elo rating trends"
+            class="preview-theme-card"
+            loading="lazy"
+            decoding="async"
+          >
+        </div>
+        <div class="player-card card-pair-player">
+          <img
+            src="{{ url_for('static', filename='assets/projects/cards/skater_preview_0_light.webp') }}"
+            data-light="{{ url_for('static', filename='assets/projects/cards/skater_preview_0_light.webp') }}"
+            data-dark="{{ url_for('static', filename='assets/projects/cards/skater_preview_0_dark.webp') }}"
+            alt="Sample NHL player card for Moritz Seider showing WAR, 5v5 offense/defense, and season trends"
+            class="preview-theme-card"
+            loading="lazy"
+            decoding="async"
+          >
+        </div>
       </div>
     </div>
   </div>
 
-  <div id="team-cards" class="panel project-panel">
+  <div id="stats-dashboard" class="panel project-panel">
     <div class="project-panel-text">
-      <h2>NHL Team Cards</h2>
+      <h2>NHL Stats and Dashboards</h2>
       <p>
-        I've created NHL team stat cards that combine advanced analytics, custom ratings, and clean visuals to highlight team performance.
-        You can explore over 550 team cards from the past 18 seasons!
+        My stats pages let you explore NHL skaters, goalies, lines/pairs and teams back to 2009-2010. Filter by season range, team, 
+        position, situation, and rate type, and more. Switch between individual stats, on-ice stats for skaters, as well as my own 
+        WAR numbers. Teams have their own metrics and standings. Every player and team also has a page of its own, with 
+        season-by-season stats, trend graphs, and my custom cards. Customizable dashboards are coming soon.
       </p>
 
-      <div class="content-button content-button--left">
-        <a href="/team_cards">View Team Cards</a>
+      <div class="horizontal-buttons horizontal-buttons--left">
+        <div class="content-button"><a href="/stats/skaters">View Stat Tables</a></div>
+        <div class="content-button"><a href="/dashboards/xy/skaters">View Dashboards</a></div>
       </div>
     </div>
 
     <div class="project-panel-preview">
-      <div class="player-card">
-        <img
-          src="{{ url_for('static', filename='assets/projects/cards/team_preview_0_light.webp') }}"
-          data-light="{{ url_for('static', filename='assets/projects/cards/team_preview_0_light.webp') }}"
-          data-dark="{{ url_for('static', filename='assets/projects/cards/team_preview_0_dark.webp') }}"
-          alt="Sample NHL team card for the New York Rangers showing standings, 5v5 stats, and Elo rating trends"
-          class="preview-theme-card"
-          loading="lazy"
-          decoding="async"
-        >
-      </div>
+      <img
+        src="{{ url_for('static', filename='assets/projects/stats_and_dashboards/table_preview_light.webp') }}"
+        data-light="{{ url_for('static', filename='assets/projects/stats_and_dashboards/table_preview_light.webp') }}"
+        data-dark="{{ url_for('static', filename='assets/projects/stats_and_dashboards/table_preview_dark.webp') }}"
+        alt="Sortable table of 2025-26 NHL skater individual stats, led by Connor McDavid, Nikita Kucherov, and Nathan MacKinnon in points"
+        class="preview-theme-card stats-preview-img"
+        loading="lazy"
+        decoding="async"
+      >
     </div>
   </div>
 
