@@ -506,7 +506,8 @@ html.dark-mode .team-logo .team-logo-dark {
 /* The CSV download button, centered under the table */
 .stats-download-row {
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
   margin: 0.9rem 0 0.25rem;
 }
 

@@ -765,6 +765,11 @@ const StatsDownload = (function () {
       if (data && data.rows.length) save(data.headers, data.rows, data.filename);
     });
     wrapper.appendChild(button);
+
+    const note = document.createElement("p");
+    note.className = "update-note";
+    note.textContent = "All data is updated around 4 AM ET every night.";
+    wrapper.appendChild(note);
   }
 
   return { attach, slug };
