@@ -413,10 +413,12 @@ def player_cards():
 
 
 def cacheable_json(data):
-    """A JSON response that browsers and CDNs may keep for a day (the card data only changes when the site is redeployed)."""
+    """A JSON response that browsers and CDNs keep but recheck every time (a quick 304 when nothing changed), so a
+    redeploy with new data shows up right away."""
     response = jsonify(data)
-    response.headers['Cache-Control'] = 'public, max-age=86400'
-    return response
+    response.headers['Cache-Control'] = 'no-cache'
+    response.add_etag()
+    return response.make_conditional(request)
 
 
 @app.route('/api/card_players')
@@ -437,8 +439,9 @@ def api_card_players():
     })
 
 
-# Generated cards are sent as the full-size PNG, so saving one from the page gives the original image
-CARD_IMAGE_MAX_AGE_SECONDS = 24 * 60 * 60
+# Generated cards are sent as the full-size PNG, so saving one from the page gives the original image. Browsers keep
+# them but recheck each time (the ETag makes that a quick 304), so a redeploy with new data replaces old cards at once.
+CARD_IMAGE_MAX_AGE_SECONDS = 0
 
 
 def card_image_response(cache_key, make_card, file_name):
