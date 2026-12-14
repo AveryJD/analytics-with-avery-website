@@ -20,15 +20,18 @@
   {% include "stats_and_dashboards/components/mode_link.html" %}
   <div class="panel stats-panel">
     <form class="stats-filters stats-controls" id="dash-filters" onsubmit="return false">
+      <div class="stats-topbar stats-topbar--dashboards">
+        <div class="stats-topgroup">
+          <span class="stats-group-title">Dashboard</span>
+          {% include "stats_and_dashboards/components/dashboard_switch.html" %}
+        </div>
+      </div>
       <div class="stats-topbar">
         <div class="stats-topgroup">
           <span class="stats-group-title">Category</span>
           {% include "stats_and_dashboards/components/tabs.html" %}
         </div>
-        <div class="stats-topgroup">
-          <span class="stats-group-title">Dashboard</span>
-          {% include "stats_and_dashboards/components/dashboard_switch.html" %}
-        </div>
+        {% if page.show_line_type %}{% set lt_id = 'dash-line-type-field' %}{% set lt_hidden = false %}{% include "stats_and_dashboards/components/line_type.html" %}{% endif %}
       </div>
 
 
@@ -39,12 +42,6 @@
           <div class="stats-search">
             <input type="search" id="dash-search" name="q" autocomplete="off" aria-label="Highlight {{ 'Team' if kind == 'teams' else 'Line' if kind == 'lines' else 'Player' }}" placeholder="Highlight {{ 'Team' if kind == 'teams' else 'Line' if kind == 'lines' else 'Player' }}">
           </div>
-          {% if page.show_line_type %}<div id="dash-line-type-field">
-            <label for="dash-line-type">Line Type</label>
-            <select id="dash-line-type" name="line_type">
-              {% for value, label in [('F', '5v5 Forward Lines'), ('D', '5v5 Defense Pairs'), ('PP', '5v4 Power Play Units'), ('PK', '4v5 Penalty Kill Units')] %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
-            </select>
-          </div>{% endif %}
           <button type="button" class="stats-more-toggle" id="dash-more-toggle" aria-expanded="false" aria-controls="dash-more-filters">Data Settings</button>
           <button type="button" class="stats-reset-button" id="dash-reset-button">Reset Settings</button>
         </div>

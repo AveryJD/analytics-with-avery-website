@@ -9,8 +9,8 @@
     {% for slug, label in [('skaters', 'Skaters'), ('goalies', 'Goalies'), ('lines', 'Lines'), ('teams', 'Teams')] %}
       {% if dash_tab == 'xy' %}<a href="/dashboards/xy/{{ slug }}"{% if tab_active == slug %} class="active" aria-current="page"{% endif %}>{{ label }}</a>
       {% elif slug in (tab_kinds or ['skaters', 'goalies', 'lines', 'teams']) %}<label for="kind-{{ slug }}" data-kind="{{ slug }}">{{ label }}</label>
-      {# a kind this dashboard has no data for (Season Trends has no lines) is a link to the scatter plot for it #}
-      {% else %}<a href="/dashboards/xy/{{ slug }}">{{ label }}</a>{% endif %}
+      {# a kind this dashboard has no data for (Season Trends has no lines) is left out #}
+      {% endif %}
     {% endfor %}
   {% else %}
     {% for slug, label in [('skaters', 'Skaters'), ('goalies', 'Goalies'), ('lines', 'Lines'), ('teams', 'Teams')] %}

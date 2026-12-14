@@ -20,14 +20,16 @@
   {% include "stats_and_dashboards/components/mode_link.html" %}
   <div class="panel stats-panel">
     <form class="stats-filters stats-controls" id="trend-filters" onsubmit="return false">
+      <div class="stats-topbar stats-topbar--dashboards">
+        <div class="stats-topgroup">
+          <span class="stats-group-title">Dashboard</span>
+          {% include "stats_and_dashboards/components/dashboard_switch.html" %}
+        </div>
+      </div>
       <div class="stats-topbar">
         <div class="stats-topgroup">
           <span class="stats-group-title">Category</span>
           {% include "stats_and_dashboards/components/tabs.html" %}
-        </div>
-        <div class="stats-topgroup">
-          <span class="stats-group-title">Dashboard</span>
-          {% include "stats_and_dashboards/components/dashboard_switch.html" %}
         </div>
       </div>
       <span hidden>{% for slug, label in [('skaters', 'Skaters'), ('goalies', 'Goalies'), ('teams', 'Teams')] %}<input type="radio" id="kind-{{ slug }}" name="kind" value="{{ slug }}"{% if loop.first %} checked{% endif %}>{% endfor %}</span>

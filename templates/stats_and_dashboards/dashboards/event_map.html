@@ -21,15 +21,18 @@
   <div class="panel stats-panel shot-panel">
    <div class="shot-layout">
     <form class="stats-filters stats-controls" id="shot-filters" onsubmit="return false">
+      <div class="stats-topbar stats-topbar--dashboards">
+        <div class="stats-topgroup">
+          <span class="stats-group-title">Dashboard</span>
+          {% include "stats_and_dashboards/components/dashboard_switch.html" %}
+        </div>
+      </div>
       <div class="stats-topbar">
         <div class="stats-topgroup">
           <span class="stats-group-title">Category</span>
           {% include "stats_and_dashboards/components/tabs.html" %}
         </div>
-        <div class="stats-topgroup">
-          <span class="stats-group-title">Dashboard</span>
-          {% include "stats_and_dashboards/components/dashboard_switch.html" %}
-        </div>
+        {% set lt_id = 'shot-line-type-field' %}{% set lt_hidden = true %}{% include "stats_and_dashboards/components/line_type.html" %}
       </div>
       <span hidden>{% for slug, label in [('skaters', 'Skaters'), ('goalies', 'Goalies'), ('lines', 'Lines'), ('teams', 'Teams')] %}<input type="radio" id="kind-{{ slug }}" name="kind" value="{{ slug }}"{% if loop.first %} checked{% endif %}>{% endfor %}</span>
 
@@ -41,12 +44,6 @@
             <label for="shot-event">Event</label>
             <select id="shot-event" name="event">
               {% for key, label in events %}<option value="{{ key }}"{% if loop.first %} selected{% endif %}>{{ label }}</option>{% endfor %}
-            </select>
-          </div>
-          <div id="shot-line-type-field" hidden>
-            <label for="shot-line-type">Line Type</label>
-            <select id="shot-line-type" name="line_type">
-              {% for value, label in [('F', '5v5 Forward Lines'), ('D', '5v5 Defense Pairs'), ('PP', '5v4 Power Play Units'), ('PK', '4v5 Penalty Kill Units')] %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
             </select>
           </div>
           <div id="shot-team-field">

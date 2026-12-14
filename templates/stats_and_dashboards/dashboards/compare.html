@@ -20,14 +20,23 @@
   {% include "stats_and_dashboards/components/mode_link.html" %}
   <div class="panel stats-panel">
     <form class="stats-filters stats-controls" id="cmp-filters" onsubmit="return false">
+      <div class="stats-topbar stats-topbar--dashboards">
+        <div class="stats-topgroup">
+          <span class="stats-group-title">Dashboard</span>
+          {% include "stats_and_dashboards/components/dashboard_switch.html" %}
+        </div>
+      </div>
       <div class="stats-topbar">
         <div class="stats-topgroup">
           <span class="stats-group-title">Category</span>
           {% include "stats_and_dashboards/components/tabs.html" %}
         </div>
-        <div class="stats-topgroup">
-          <span class="stats-group-title">Dashboard</span>
-          {% include "stats_and_dashboards/components/dashboard_switch.html" %}
+        {% set lt_id = 'cmp-line-type-field' %}{% set lt_hidden = true %}{% include "stats_and_dashboards/components/line_type.html" %}
+        <div class="stats-topgroup stats-topgroup--end" id="cmp-stat-type-field">
+          <span class="stats-group-title" id="cmp-stat-type-title">Stat Type</span>
+          <div class="stats-segmented" role="radiogroup" aria-labelledby="cmp-stat-type-title">
+            {% for value in ['individual', 'on_ice', 'record', 'war'] %}<label class="stats-segment" data-stat-type="{{ value }}"><input type="radio" name="stat_type" value="{{ value }}"{% if loop.first %} checked{% endif %}><span>{{ stat_types[value] }}</span></label>{% endfor %}
+          </div>
         </div>
       </div>
       <span hidden>{% for slug, label in [('skaters', 'Skaters'), ('goalies', 'Goalies'), ('lines', 'Lines'), ('teams', 'Teams')] %}<input type="radio" id="kind-{{ slug }}" name="kind" value="{{ slug }}"{% if loop.first %} checked{% endif %}>{% endfor %}</span>
@@ -36,12 +45,6 @@
 
       <div class="stats-filter-rows" id="cmp-filter-rows">
         <div class="stats-searchbar">
-        <div id="cmp-line-type-field" hidden>
-          <label for="cmp-line-type">Line Type</label>
-          <select id="cmp-line-type" name="line_type">
-            {% for value, label in [('F', '5v5 Forward Lines'), ('D', '5v5 Defense Pairs'), ('PP', '5v4 Power Play Units'), ('PK', '4v5 Penalty Kill Units')] %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
-          </select>
-        </div>
         <div class="cmp-pickers" role="group" aria-label="Who to compare">
           {% for side, label in [('a', 'First'), ('b', 'Second')] %}
           <div class="cmp-picker cmp-picker--{{ side }}" id="cmp-picker-{{ side }}">
@@ -74,14 +77,7 @@
             </select>
           </div>
 
-          {{ stats_toggle('player_kind', 'Position', [('skaters', 'Skaters'), ('goalies', 'Goalies')], 'skaters', field_id='cmp-position-field') }}
 
-          <div id="cmp-stat-type-field">
-            <label for="cmp-stat-type">Stat Type</label>
-            <select id="cmp-stat-type" name="stat_type">
-              {% for value in ['individual', 'record', 'war'] %}<option value="{{ value }}">{{ stat_types[value] }}</option>{% endfor %}
-            </select>
-          </div>
 
           <div id="cmp-situation-field">
             <label for="cmp-situation">Situation</label>

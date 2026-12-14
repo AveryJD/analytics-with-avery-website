@@ -8,7 +8,6 @@
   const statusEl = document.getElementById("cmp-status");
   const kindInputs = form.querySelectorAll('input[name="kind"]');
   const statTypeSelect = form.elements.stat_type;
-  const playerKindInputs = form.querySelectorAll('input[name="player_kind"]');
   const lineTypeSelect = form.elements.line_type;   // F and D (5v5 forward lines and defense pairs), PP and PK
   const seasonStart = form.elements.season;
   const seasonEnd = form.elements.season_end;
@@ -21,7 +20,7 @@
   const APIS = { skaters: "/api/skaters", goalies: "/api/goalies", lines: "/api/lines", teams: "/api/teams" };
   const KIND_NOUNS = { skaters: "Player", goalies: "Goalie", lines: "Line", teams: "Team" };
   // What each kind of comparison offers, and the stat that picks who it starts with (the best by it)
-  const STAT_TYPES = { skaters: ["individual", "war"], goalies: ["individual", "record", "war"], lines: ["individual"], teams: ["individual"] };
+  const STAT_TYPES = { skaters: ["individual", "on_ice", "war"], goalies: ["individual", "record", "war"], lines: ["individual"], teams: ["individual"] };
   // The stats each kind starts with its two best by: goals, wins, time together, or wins (the first one the table has)
   const START_BY = { skaters: ["goals", "war"], goalies: ["w", "gsax", "war"], lines: ["toi"], teams: ["w", "toi"] };
 
@@ -80,11 +79,9 @@
     const k = kind();
     const types = STAT_TYPES[k];
     field("cmp-stat-type-field").hidden = types.length < 2;
-    [...statTypeSelect.options].forEach(option => { option.hidden = option.disabled = !types.includes(option.value); });
+    form.querySelectorAll('input[name="stat_type"]').forEach(input => { input.closest("label").hidden = input.disabled = !types.includes(input.value); });
     if (!types.includes(statTypeSelect.value)) statTypeSelect.value = "individual";
     field("cmp-line-type-field").hidden = k !== "lines";
-    field("cmp-position-field").hidden = k !== "skaters" && k !== "goalies";
-    setChecked(playerKindInputs, k);
     field("cmp-situation-field").hidden = k === "lines" || statType() === "war" || statType() === "record";
     field("cmp-rate-field").hidden = statType() === "record";   // a record is whole-game wins and losses, so it has no rates
     // Lines only have totals and per 60
@@ -310,7 +307,7 @@
   ["situation", "rate"].forEach(name => { if (params.has(name)) form.elements[name].value = params.get(name); });
   // The line type is F, D, PP or PK (older links had a strength of es, pp or pk and a line type of F or D)
   const wantedType = ["pp", "pk"].includes(params.get("strength")) ? params.get("strength").toUpperCase() : params.get("line_type");
-  if (wantedType && [...lineTypeSelect.options].some(o => o.value === wantedType)) lineTypeSelect.value = wantedType;
+  if (wantedType && form.querySelector(`input[name="line_type"][value="${wantedType}"]`)) lineTypeSelect.value = wantedType;
   chosen = { a: params.get("a"), b: params.get("b") };
 
   const filtersToggle = field("cmp-filters-toggle");
@@ -330,13 +327,12 @@
   form.addEventListener("change", event => {
     if (event.target.closest(".cmp-pickers")) return;
     const name = event.target.name;
-    if (name === "player_kind") { setChecked(kindInputs, event.target.value); chosen = { a: null, b: null }; applyDefaults(kind()); load(); return; }
     // Switching who is compared starts over with that kind's defaults right away; the other settings wait for Submit Settings
     if (name === "kind") { chosen = { a: null, b: null }; applyDefaults(kind()); load(); return; }
     if (name === "season" || name === "season_end") {
       if (seasonEnd.value < seasonStart.value) { if (name === "season") seasonEnd.value = seasonStart.value; else seasonStart.value = seasonEnd.value; }
     }
-    if (name === "line_type") { load(); return; }   // the line type sits outside Data Settings, so it applies at once
+    if (name === "line_type" || name === "stat_type") { syncControls(); load(); return; }   // the line type sits outside Data Settings, so it applies at once
     syncControls();   // which choices are shown follows the stat type right away
     settingsSubmit.mark();
   });

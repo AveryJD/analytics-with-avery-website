@@ -622,7 +622,7 @@
   if (params.has("situation")) situationSelect.value = params.get("situation");
   // The line type is F, D, PP or PK (older links had a strength of es, pp or pk and a line type of F or D)
   const wantedType = ["pp", "pk"].includes(params.get("strength")) ? params.get("strength").toUpperCase() : params.get("line_type");
-  if (wantedType && [...lineTypeSelect.options].some(o => o.value === wantedType)) lineTypeSelect.value = wantedType;
+  if (wantedType && form.querySelector(`input[name="line_type"][value="${wantedType}"]`)) lineTypeSelect.value = wantedType;
   if (params.has("event") && [...eventSelect.options].some(o => o.value === params.get("event"))) eventSelect.value = params.get("event");
   if (params.has("view")) viewInputs.forEach(input => { input.checked = input.value === params.get("view"); });
   if (params.has("side")) sideInputs.forEach(input => { input.checked = input.value === params.get("side"); });
@@ -636,6 +636,7 @@
     const name = event.target.name;
     if (name === "result") { if (event.target.checked) turnedOff.delete(event.target.value); else turnedOff.add(event.target.value); describe(); draw(); writeUrl(); return; }
     if (name === "view") { describe(); draw(); writeUrl(); return; }
+    if (name === "side") { loadShots(); return; }   // For / Against sits outside Data Settings, so it applies at once
     if (name === "event") { syncControls(); loadShots(); return; }
     if (name === "entity") { entityId = entitySelect.value; loadShots(); return; }
     if (name === "kind") { entityId = null; teamPicked = false; refresh(true); return; }

@@ -1,0 +1,9 @@
+{# The Line Type choice (forward lines, defense pairs, power play, penalty kill) as buttons in the top rows, next to the Category tabs, on the dashboards
+   (the stat tables draw the same buttons themselves). Set lt_id to the id the page's script looks for (the group is hidden until the Lines category
+   is picked when lt_hidden is set). #}
+<div class="stats-topgroup stats-topgroup--end" id="{{ lt_id }}"{% if lt_hidden %} hidden{% endif %}>
+  <span class="stats-group-title" id="{{ lt_id }}-title">Line Type</span>
+  <div class="stats-segmented" role="radiogroup" aria-labelledby="{{ lt_id }}-title">
+    {% for value, label in [('F', 'Forward Lines'), ('D', 'Defense Pairs'), ('PP', 'Power Play'), ('PK', 'Penalty Kill')] %}<label class="stats-segment"><input type="radio" name="line_type" value="{{ value }}"{% if loop.first %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}
+  </div>
+</div>

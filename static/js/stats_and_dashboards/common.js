@@ -459,14 +459,14 @@ const StatsColumns = (function () {
 
     function render() {
       panel.textContent = "";
-      // Column Titles and Column Presets share one row at the top of the panel
+      // Column Presets and Column Titles share one row at the top of the panel, in that order
       const top = document.createElement("div");
       top.className = "stats-columns-top";
-      top.appendChild(titlesBox);
       const presetsGroup = document.createElement("div");
       presetsGroup.className = "stats-columns-presets-group";
       panel.appendChild(top);
       top.appendChild(presetsGroup);
+      top.appendChild(titlesBox);
       const presetsLabel = document.createElement("span");
       presetsLabel.className = "stats-filter-label stats-columns-heading";
       presetsLabel.textContent = "Column Presets";
@@ -596,9 +596,15 @@ const StatsTeamPicker = (function () {
       return element;
     };
 
-    // The top row: how teams show, the Aggregate Teams toggle, and the presets
+    // The top row: the presets, the Aggregate Teams toggle, and how teams show, in that order
     const top = document.createElement("div");
     top.className = "stats-columns-top";
+    const presetsGroup = document.createElement("div");
+    presetsGroup.className = "stats-columns-presets-group";
+    const presetsBar = document.createElement("div");
+    presetsBar.className = "stats-columns-presets";
+    presetsGroup.append(heading("Team Presets"), presetsBar);
+    if (scoped) top.appendChild(presetsGroup);
     const displayGroup = document.createElement("div");
     displayGroup.className = "stats-columns-titles";
     displayGroup.innerHTML = '<span class="stats-filter-label" id="team-display-label">Team Display</span>'
@@ -606,7 +612,6 @@ const StatsTeamPicker = (function () {
       + [["logos", "Logos"], ["names", "Names"]].map(([value, text]) =>
         `<label class="stats-toggle-option"><input type="radio" name="team_display" value="${value}"><span class="stats-toggle-dot" aria-hidden="true"></span><span>${text}</span></label>`).join("")
       + "</div>";
-    if (showDisplay) top.appendChild(displayGroup);
     if (aggregate) {
       const aggregateGroup = document.createElement("div");
       aggregateGroup.className = "stats-columns-titles";
@@ -619,15 +624,10 @@ const StatsTeamPicker = (function () {
       aggregateGroup.append(label, toggles);
       top.appendChild(aggregateGroup);
     }
-    const presetsGroup = document.createElement("div");
-    presetsGroup.className = "stats-columns-presets-group";
-    const presetsBar = document.createElement("div");
-    presetsBar.className = "stats-columns-presets";
-    presetsGroup.append(heading("Team Presets"), presetsBar);
+    if (showDisplay) top.appendChild(displayGroup);
     const list = document.createElement("div");
     list.className = "stats-columns-list";
     if (scoped) {
-      top.appendChild(presetsGroup);
       panel.append(top, heading("Select Teams"), list);
     } else {
       panel.append(top);
@@ -839,9 +839,8 @@ const StatsFormat = (function () {
     if (modeLink) modeLink.href = `/stats/${kind}`;
     nav.querySelectorAll("a[data-dash]").forEach(link => {
       const slug = link.dataset.dash;
-      link.href = slug === "xy" ? `/dashboards/xy/${kind}` : `/dashboards/${slug}?kind=${kind}`;
-      // Season Trends has no lines
-      if (slug === "season-trends") link.hidden = kind === "lines";
+      // Switching dashboards always starts on Skaters, whichever category is picked here
+      link.href = slug === "xy" ? "/dashboards/xy/skaters" : `/dashboards/${slug}?kind=skaters`;
     });
   }
 
