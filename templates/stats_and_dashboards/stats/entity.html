@@ -42,8 +42,11 @@
     <h2>{{ 'Team Stats' if kind == 'team' else 'All Seasons' }}</h2>
     <form class="stats-filters" id="player-filters" onsubmit="return false">
       {% if stat_types | length > 1 %}
-      <div class="stats-segmented" id="player-stat-type" role="radiogroup" aria-label="Stat Type">
-        {% for value, label in stat_types.items() %}<label class="stats-segment"><input type="radio" name="stat_type" value="{{ value }}"{% if loop.first %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}
+      <div id="player-stat-type-field">
+        <span class="stats-filter-label" id="player-stat-type-title">Stat Type</span>
+        <div class="stats-segmented" id="player-stat-type" role="radiogroup" aria-labelledby="player-stat-type-title">
+          {% for value, label in stat_types.items() %}<label class="stats-segment"><input type="radio" name="stat_type" value="{{ value }}"{% if loop.first %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}
+        </div>
       </div>
       {% endif %}
       <div id="player-situation-field">
@@ -79,10 +82,13 @@
     {% if kind == 'team' %}
     <h2>Player Stats</h2>
     <form class="stats-filters" id="roster-filters" onsubmit="return false">
-      <div class="stats-segmented" id="roster-stat-type" role="radiogroup" aria-label="Stat Type">
-        <label class="stats-segment"><input type="radio" name="roster_stat_type" value="individual" checked><span>Individual</span></label>
-        <label class="stats-segment"><input type="radio" name="roster_stat_type" value="on_ice"><span>On-Ice</span></label>
-        <label class="stats-segment"><input type="radio" name="roster_stat_type" value="war"><span>GAR/WAR</span></label>
+      <div id="roster-stat-type-field">
+        <span class="stats-filter-label" id="roster-stat-type-title">Stat Type</span>
+        <div class="stats-segmented" id="roster-stat-type" role="radiogroup" aria-labelledby="roster-stat-type-title">
+          <label class="stats-segment"><input type="radio" name="roster_stat_type" value="individual" checked><span>Individual</span></label>
+          <label class="stats-segment"><input type="radio" name="roster_stat_type" value="on_ice"><span>On-Ice</span></label>
+          <label class="stats-segment"><input type="radio" name="roster_stat_type" value="war"><span>GAR/WAR</span></label>
+        </div>
       </div>
       <div>
         <label for="roster-season">Season</label>

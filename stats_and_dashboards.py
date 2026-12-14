@@ -510,6 +510,19 @@ def api_team(team):
     return history_response(query_functions.get_team_history(read_team_rows(team, args[0]), team, *args[:2]), 'team')
 
 
+@lru_cache(maxsize=1)
+def standings_availability(seasons):
+    """Which standings views each season has: the 2020-21 season had no conferences, and the wild card format only ran in some seasons."""
+    standings = read_standings_range(min(seasons), max(seasons))
+    availability = {}
+    for season, part in standings.groupby('season'):
+        availability[season] = {
+            'conference': bool((part['conference_rank'] > 0).any()),
+            'wildcard': bool((part['wildcard_rank'] > 0).any()),
+        }
+    return availability
+
+
 @bp.route('/stats/standings')
 def stats_standings():
     seasons, _ = stats_options()
@@ -518,6 +531,7 @@ def stats_standings():
         seasons=seasons,
         team_names=TEAM_NAMES,
         groupings=constants.STANDINGS_GROUPS,
+        availability=standings_availability(tuple(seasons)),
     )
 
 
@@ -540,7 +554,7 @@ def api_team_standings(team):
 def api_standings():
     seasons = set(get_stats_team_meta()['season'])
     season = request.args.get('season') or max(seasons)
-    group_by = request.args.get('group_by', 'division')
+    group_by = request.args.get('group_by', 'wildcard')
 
     if season not in seasons:
         return jsonify({'error': f'Unknown season: {season}'}), 400

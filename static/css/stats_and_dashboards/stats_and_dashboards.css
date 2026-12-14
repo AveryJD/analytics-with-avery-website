@@ -490,9 +490,9 @@ html.dark-mode .team-logo .team-logo-dark {
 
 /* Standings: group headings take the table's theme */
 
-.tabulator.stats-table .tabulator-group { background: var(--bg-page); color: var(--text-main); border-bottom: 1px solid var(--line); }
+.tabulator.stats-table .tabulator-group { background: var(--bg-page); color: var(--text-main); border-top: 0; border-right: 0; border-bottom: 1px solid var(--line); }
 
-.tabulator.stats-table .tabulator-row.standings-playoff-line { border-bottom: 2px solid var(--primary-purple); }
+.tabulator.stats-table .tabulator-row.standings-playoff-line { border-bottom: 2px solid var(--text-muted); }
 
 /* Hover colors follow the site's theme. Tabulator's own stylesheet loads after this one and sets light grays on hover, so these
    selectors are at least as specific as its own (and the same in light and dark mode, since they use the theme's variables). */
@@ -1977,8 +1977,8 @@ html.dark-mode .team-logo .team-logo-dark {
   width: 12rem;
 }
 
-#player-filters > .stats-segmented,
-#roster-filters > .stats-segmented {
+#player-filters .stats-segmented,
+#roster-filters .stats-segmented {
   flex-direction: row;
   margin: 0;
 }
@@ -2208,12 +2208,12 @@ html.dark-mode .team-logo .team-logo-dark {
 /* Less space between the sub setting titles and the settings under them */
 .stats-more > .stats-filter-row > div:not(.stats-game-filters),
 .stats-more .stats-game-filters > div {
-  gap: 0;
+  gap: 1px;
 }
 
 .stats-columns-panel .stats-columns-heading,
 .stats-columns-panel .stats-columns-titles .stats-filter-label {
-  margin-bottom: 0.1rem;
+  margin-bottom: 1px;
 }
 
 .stats-more .stats-filter-label,
@@ -2265,4 +2265,77 @@ html.dark-mode .team-logo .team-logo-dark {
 .stats-filters .stats-filter-row > div > label:not(.stats-toggle-option),
 .stats-filters .stats-searchbar > div > label {
   color: var(--text-muted);
+}
+
+/* The player, goalie and team pages: their titles are the muted grey, and their Column Settings buttons are the same size as the other pages' buttons */
+.stats-filters > div > label:not(.stats-toggle-option) {
+  color: var(--text-muted);
+}
+
+.stats-heading-row .stats-columns-button,
+.stats-filters .stats-columns-button {
+  box-sizing: border-box;
+  height: var(--ctl-h);
+  min-height: var(--ctl-h);
+  padding: 0 0.75rem;
+  font-size: var(--ctl-font);
+  line-height: 1.2;
+}
+
+/* The Stat Type buttons stay on one line beside the other settings on the player, goalie and team pages (they wrap only when the screen is too narrow for them) */
+#player-filters > #player-stat-type-field,
+#roster-filters > #roster-stat-type-field {
+  flex: 0 0 auto;
+  width: auto;
+  max-width: 100%;
+}
+
+/* The player, goalie and team pages' titles sit as close to their settings as the stat tables' do */
+#player-filters > div,
+#roster-filters > div {
+  gap: 1px;
+}
+
+#player-filters > div > label,
+#player-filters .stats-filter-label,
+#roster-filters > div > label,
+#roster-filters .stats-filter-label {
+  line-height: 1.1;
+}
+
+/* Every title is 1px above the setting it names, in the main row, the settings sections and the player, goalie and team pages */
+.stats-filters .stats-topgroup,
+.stats-filters .stats-filter-row > div,
+.stats-filters .stats-searchbar > div,
+.stats-filters > div,
+.stats-columns-panel > div,
+.stats-columns-panel .stats-columns-titles,
+.stats-columns-panel .stats-columns-top > div {
+  row-gap: 1px;
+}
+
+.stats-filters .stats-topgroup,
+.stats-filters .stats-filter-row > div,
+.stats-filters .stats-searchbar > div,
+.stats-filters > div:not(.stats-topbar):not(.stats-searchbar):not(.stats-filter-row):not(.stats-more) {
+  gap: 1px;
+}
+
+.stats-columns-panel .stats-filter-label,
+.stats-columns-panel .stats-columns-heading {
+  margin-bottom: 1px;
+}
+
+/* The Compare and Event Map pickers' titles, and the Select Columns title (the panel's own 1px gap already sits under it) */
+.cmp-picker,
+.stats-searchbar #shot-event-field:not([hidden]),
+.stats-searchbar #shot-team-field:not([hidden]),
+.stats-searchbar #shot-entity-field:not([hidden]) {
+  gap: 1px;
+}
+
+#player-panels .stats-columns-panel > .stats-columns-heading,
+#standings-panels .stats-columns-panel > .stats-columns-heading,
+[id^="roster-"][id$="-panels"] .stats-columns-panel > .stats-columns-heading {
+  margin-bottom: 0;
 }

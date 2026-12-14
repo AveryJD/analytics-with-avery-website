@@ -39,7 +39,7 @@
           <div class="stats-search">
             <input type="search" id="standings-search" name="q" autocomplete="off" aria-label="Search Team" placeholder="Search Team">
           </div>
-          <button type="button" class="stats-more-toggle" id="stats-more-toggle" aria-expanded="false" aria-controls="stats-more-filters">Data Settings</button>
+          <button type="button" class="stats-more-toggle" id="stats-more-toggle" aria-expanded="false" aria-controls="stats-more-filters">Data and Team Settings</button>
           <button type="button" class="stats-reset-button" id="stats-reset-button">Reset Settings</button>
         </div>
 
@@ -54,8 +54,15 @@
             <div>
               <label for="standings-group">Group By</label>
               <select id="standings-group" name="group_by">
-                {% for value, label in groupings.items() %}<option value="{{ value }}"{% if value == 'division' %} selected{% endif %}>{{ label }}</option>{% endfor %}
+                {% for value, label in groupings.items() %}<option value="{{ value }}"{% if value == 'wildcard' %} selected{% endif %}>{{ label }}</option>{% endfor %}
               </select>
+            </div>
+            <div>
+              <span class="stats-filter-label" id="team-display-label">Team Display</span>
+              <div class="stats-toggle" role="radiogroup" aria-labelledby="team-display-label">
+                <label class="stats-toggle-option"><input type="radio" name="team_display" value="logos"><span class="stats-toggle-dot" aria-hidden="true"></span><span>Logos</span></label>
+                <label class="stats-toggle-option"><input type="radio" name="team_display" value="names"><span class="stats-toggle-dot" aria-hidden="true"></span><span>Names</span></label>
+              </div>
             </div>
           </div>
         </div>
@@ -68,7 +75,7 @@
 
   </div>
 
-  <script type="application/json" id="stats-config">{{ {'team_names': team_names} | tojson }}</script>
+  <script type="application/json" id="stats-config">{{ {'team_names': team_names, 'availability': availability} | tojson }}</script>
 
   <div class="content-button back-link-button">
     <a href="/projects">Back to All Projects</a>

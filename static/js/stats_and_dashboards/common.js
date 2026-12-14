@@ -340,8 +340,7 @@ const StatsColumns = (function () {
       "Other": ["gp", "toi", "faceoff_wins", "faceoff_losses", "fo_pct", "hits", "hits_taken", "penalties_taken", "penalties_drawn", "pim", "pim_drawn"],
     },
     "standings:table": {
-      "Basic": ["gp", "w", "l", "otl", "points", "point_pct", "gf", "ga", "diff", "pp_pct", "pk_pct", "home", "away"],
-      "Advanced": ["gp", "w", "rw", "otw", "sow", "l", "ol", "sol", "all_l", "points", "reg_points", "ot_points", "win_pct", "point_pct", "gf", "ga", "diff", "pp_pct", "pk_pct", "home", "away"],
+      "Basic": ["gp", "w", "l", "otl", "points", "point_pct", "rw", "row", "gf", "ga", "diff", "pp_pct", "pk_pct", "home", "away"],
     },
     "standings:history": {
       "Record": ["gp", "w", "l", "otl", "points", "point_pct", "home", "away"],
@@ -454,7 +453,10 @@ const StatsColumns = (function () {
 
     function matchesPreset(spec) {
       const expected = new Set(hiddenBy(spec));
-      return expected.size === hidden.size && [...hidden].every(field => expected.has(field));
+      // Columns saved as hidden that this table no longer has (or doesn't have for this season) don't count against a preset
+      const present = new Set(stats().map(column => column.field));
+      const current = [...hidden].filter(field => present.has(field));
+      return expected.size === current.length && current.every(field => expected.has(field));
     }
 
     function render() {

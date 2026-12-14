@@ -11,13 +11,8 @@
 
   const resetButton = document.getElementById("stats-reset-button");
 
-  // The Team Settings button: how teams show (logos or names)
-  StatsTeamPicker.create({
-    mount: resetButton,
-    panelContainer: document.getElementById("stats-panels"),
-    config,
-    onDisplay: () => { if (table && lastPayload) table.setColumns(buildColumns(lastPayload.columns)); },
-  });
+  // How teams show (logos or names) is a setting in the Data and Team Settings section, remembered in this browser
+  form.querySelectorAll('input[name="team_display"]').forEach(radio => { radio.checked = radio.value === StatsTeams.getDisplay(); });
 
   // The Columns button and its panel (column titles, the Basic and Advanced presets, and every column): remembered in this browser
   const columnPicker = StatsColumns.create({
@@ -28,7 +23,7 @@
   });
   columnPicker.setTitles(titlesMode);
 
-  // Data Settings opens the season and grouping; it always starts closed
+  // Data and Team Settings opens the season, grouping and how teams show; it always starts closed
   const moreToggle = document.getElementById("stats-more-toggle");
   const setMore = open => {
     form.classList.toggle("is-more-open", open);
@@ -56,13 +51,24 @@
 
   let table = null;
   let pendingRequest = null;
-  let liveRanks = null; // team -> place in its group under the current sort; null while the table is sorted by Rank itself
 
   // Starting filters come from the URL so a view can be shared
   const params = new URLSearchParams(window.location.search);
   selectFields.forEach(name => {
     if (params.has(name)) form.elements[name].value = params.get(name);
   });
+
+  // The conference and wild card views are faded out in the seasons that had no such format (a view the season lacks switches to Division)
+  let preferredGroup = form.elements.group_by.value;   // the view picked, which comes back when a season that has it is chosen again
+  function applyAvailability() {
+    const available = config.availability[form.elements.season.value] || {};
+    [...form.elements.group_by.options].forEach(option => {
+      option.disabled = (option.value === "conference" || option.value === "wildcard") && available[option.value] === false;
+    });
+    const wanted = [...form.elements.group_by.options].find(option => option.value === preferredGroup);
+    form.elements.group_by.value = wanted && !wanted.disabled ? preferredGroup : "division";
+  }
+  applyAvailability();
 
   const currentQuery = () => new URLSearchParams(selectFields.map(name => [name, form.elements[name].value]));
 
@@ -75,8 +81,23 @@
     return value;
   }
 
+  // The team is the leftmost column, pinned with the grey bar to its right. There is no rank column: the table is in standings order, which is
+  // the order of the points column (see pointsSorter), so the order of the rows is the rank
   function buildColumns(columns) {
-    return columnPicker.visible(columns).map(column => StatsTitles.wrap(buildColumn(column), column, titlesMode));
+    const shown = columnPicker.visible(columns).filter(column => column.field !== "rank");
+    return shown.map(column => StatsTitles.wrap(buildColumn(column), column, titlesMode));
+  }
+
+  // Sorting by points breaks ties the way the NHL does: fewer games played, then more regulation wins, regulation and overtime wins and wins,
+  // then the better goal differential and the more goals for (the NHL's head-to-head points between the teams are not in the data, so they are skipped)
+  const TIEBREAKERS = [["points", 1], ["gp", -1], ["rw", 1], ["row", 1], ["w", 1], ["diff", 1], ["gf", 1]];
+  function pointsSorter(a, b, aRow, bRow) {
+    const first = aRow.getData(), second = bRow.getData();
+    for (const [field, direction] of TIEBREAKERS) {
+      const difference = (Number(first[field]) - Number(second[field])) * direction;
+      if (difference) return difference > 0 ? 1 : -1;
+    }
+    return 0;
   }
 
   function buildColumn(column) {
@@ -86,19 +107,6 @@
       headerSort: column.field !== "team",
       formatter: cell => formatCell(column, cell.getValue()),
     };
-
-    if (column.field === "rank") {
-      // Rank follows the sort: it is the place in the group under whatever column is sorting (the standings rank when sorted by Rank)
-      definition.formatter = cell => {
-        const row = cell.getData();
-        const key = `${row.group}|${row.team}`;
-        return liveRanks && liveRanks.has(key) ? liveRanks.get(key) : formatCell(column, cell.getValue());
-      };
-      definition.hozAlign = "right";
-      definition.width = 72;
-      definition.sorter = "number";
-      return definition;
-    }
 
     if (column.field === "team") {
       // Teams show as the logo alone or the full name (Team Settings), linking to the team's page
@@ -133,7 +141,7 @@
     }
 
     definition.hozAlign = "right";
-    definition.sorter = "number";
+    definition.sorter = column.field === "points" ? pointsSorter : "number";
     definition.headerSortStartingDir = column.field === "ga" ? "asc" : "desc";
     return definition;
   }
@@ -175,10 +183,12 @@
         height: "70vh",
         placeholder: "No standings for this season",
         groupBy: grouped ? "group" : false,
+        groupValues: grouped ? [payload.meta.groups] : undefined,   // the groups stay in standings order whichever column is sorted
         groupStartOpen: true,
         groupToggleElement: "header",
         groupHeader: value => value, // just the name (Tabulator adds an item count by default)
-        initialSort: [{ column: "rank", dir: "asc" }],
+        // Standings order is the points order, so the points column is sorted when it is shown
+        initialSort: payload.columns.some(column => column.field === "points") && columnPicker.visible(payload.columns).some(column => column.field === "points") ? [{ column: "points", dir: "desc" }] : [],
         // The last wild card spot gets a line under it
         rowFormatter: row => { if (row.getData().playoff_line) row.getElement().classList.add("standings-playoff-line"); },
       };
@@ -187,23 +197,8 @@
       if (table) table.destroy();
       table = new Tabulator(tableEl, options);
       table.on("tableBuilt", () => { applySearch(); table.redraw(true); });
-      table.on("dataSorted", (sorters, rows) => {
-        const bySort = sorters.length && sorters[0].field !== "rank";
-        liveRanks = null;
-        if (bySort) {
-          liveRanks = new Map();
-          const seen = {};
-          // rows come in the table's sorted order (grouped tables are laid out group by group), so a running count per group is the place in the group
-          rows.forEach(r => {
-            const data = r.getData();
-            seen[data.group] = (seen[data.group] || 0) + 1;
-            liveRanks.set(`${data.group}|${data.team}`, seen[data.group]);
-          });
-        }
-        table.getRows("active").forEach(r => r.reformat());
-      });
-      table.on("renderComplete", () => tableEl.style.setProperty("--stats-first-column", `${table.getColumns()[0].getWidth()}px`));
-      statusEl.textContent = payload.meta.note ? `${payload.meta.n} teams. ${payload.meta.note}` : `${payload.meta.n} teams`;
+      table.on("renderComplete", () => tableEl.style.setProperty("--stats-first-column", `${table.getColumns().filter(column => column.getDefinition().frozen).reduce((sum, column) => sum + column.getWidth(), 0)}px`));
+      statusEl.textContent = "";
     } catch (error) {
       if (error.name === "AbortError") return;
       statusEl.textContent = `Could not load the standings: ${error.message}`;
@@ -235,6 +230,11 @@
     // The Columns and Team Settings panels' own checkboxes are handled by their pickers
     if (event.target.closest(".stats-columns-panel") && event.target.name !== "titles") return;
     if (event.target === searchInput) return;
+    if (event.target.name === "team_display") {
+      StatsTeams.setDisplay(event.target.value);
+      if (table && lastPayload) table.setColumns(buildColumns(lastPayload.columns));
+      return;
+    }
     // Only the headings change, so the table is redrawn without a new request
     if (event.target.name === "titles") {
       titlesMode = form.elements.titles.value;
@@ -242,6 +242,8 @@
       if (table && lastPayload) table.setColumns(buildColumns(lastPayload.columns));
       return;
     }
+    if (event.target.name === "group_by") preferredGroup = event.target.value;
+    if (event.target.name === "season") applyAvailability();
     load();
   });
 
