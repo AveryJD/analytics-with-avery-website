@@ -30,7 +30,8 @@
   let options = [];      // every plottable stat: { value: "individual:goals", field, type, column }
   let points = [];       // the plotted rows: { key, name, team, x, y }
   let pending = null;
-  let debounce = null;
+  // Changed settings wait for the Submit Settings button before the plot reloads
+  const settingsSubmit = StatsSubmit.attach(form, document.getElementById("dash-submit-button"), () => load());
   let hovered = null;
 
   // Filters: team scope, starting values from the URL
@@ -423,10 +424,14 @@
     statusEl.textContent = points.length ? "" : `No ${NOUN} match these filters`;
   }
 
+  let loading = false; // whether the newest request is still loading
   async function load() {
+    settingsSubmit.clear();
     if (lineType && form.elements.situation) form.elements.situation.value = LINE_SITUATIONS[lineType.value] || "5v5";
     if (pending) pending.abort();
-    pending = new AbortController();
+    const request = new AbortController();
+    pending = request;
+    loading = true;
     statusEl.textContent = "";
     plotEl.classList.add("is-loading");
     try {
@@ -447,7 +452,8 @@
       if (error.name === "AbortError") return;
       statusEl.textContent = `Could not load stats: ${error.message}`;
     } finally {
-      plotEl.classList.remove("is-loading");
+      // Only the newest request takes the spinner away
+      if (pending === request) { loading = false; plotEl.classList.remove("is-loading"); }
     }
   }
 
@@ -458,8 +464,9 @@
     writeUrl();
   }
 
-  xSelect.addEventListener("change", () => { wantedX = xSelect.value; replot(); });
-  ySelect.addEventListener("change", () => { wantedY = ySelect.value; replot(); });
+  // The axis choices are Data Settings too, so they wait for Submit Settings
+  xSelect.addEventListener("change", () => settingsSubmit.mark());
+  ySelect.addEventListener("change", () => settingsSubmit.mark());
   form.addEventListener("change", event => {
     const name = event.target.name;
     if (name === "x" || name === "y" || name === "q" || name === "team_display") return;
@@ -467,11 +474,13 @@
       if (seasonEnd.value < seasonStart.value) { if (name === "season") seasonEnd.value = seasonStart.value; else seasonStart.value = seasonEnd.value; }
       updateTeamRange();
     }
-    load();
+    // The team choice applies at once; the Data Settings wait for Submit Settings
+    if (name === "team_scope" || name === "line_type") { load(); return; }
+    settingsSubmit.mark();
   });
   form.addEventListener("input", event => {
     if (event.target === searchInput) { describe(); writeUrl(); return; }
-    if (event.target === minValue) { clearTimeout(debounce); debounce = setTimeout(load, 350); }
+    if (event.target === minValue) settingsSubmit.mark();
   });
 
   load();

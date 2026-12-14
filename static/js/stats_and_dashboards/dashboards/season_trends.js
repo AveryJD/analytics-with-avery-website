@@ -94,8 +94,8 @@
     { id: "hits_taken", label: "Hits Taken", kind: "sum", a: "hits_taken" },
     { id: "giveaways", label: "Giveaways", kind: "sum", a: "giveaways" },
     { id: "takeaways", label: "Takeaways", kind: "sum", a: "takeaways" },
-    { id: "penalties_drawn", label: "Penalties Drawn", kind: "sum", a: "penalties_drawn" },
     { id: "penalties_taken", label: "Penalties Taken", kind: "sum", a: "penalties_taken" },
+    { id: "penalties_drawn", label: "Penalties Drawn", kind: "sum", a: "penalties_drawn" },
     { id: "ff", label: "On-Ice Fenwick For", kind: "sum", a: "ff" },
     { id: "fa", label: "On-Ice Fenwick Against", kind: "sum", a: "fa" },
     { id: "sogf", label: "On-Ice Shots For", kind: "sum", a: "sogf" },
@@ -187,8 +187,8 @@
     { id: "rush_attempts_against", label: "Rush Shots Against", kind: "sum", a: "rush_attempts_against" },
     { id: "rush_goals_against", label: "Rush Goals Against", kind: "sum", a: "rush_goals_against" },
     { id: "blocks", label: "Blocks", kind: "sum", a: "blocks" },
-    { id: "penalties_drawn", label: "Penalties Drawn", kind: "sum", a: "penalties_drawn" },
     { id: "penalties_taken", label: "Penalties Taken", kind: "sum", a: "penalties_taken" },
+    { id: "penalties_drawn", label: "Penalties Drawn", kind: "sum", a: "penalties_drawn" },
     { id: "oz_starts", label: "Offensive Zone Starts", kind: "sum", a: "oz_starts" },
     { id: "nz_starts", label: "Neutral Zone Starts", kind: "sum", a: "nz_starts" },
     { id: "dz_starts", label: "Defensive Zone Starts", kind: "sum", a: "dz_starts" },
@@ -243,7 +243,7 @@
   // The skaters' menu has two groups, as the scatter plot's does: the player's own stats (the Individual stat type) and the stats while on the ice
   const INDIVIDUAL_IDS = new Set(["goals", "assists", "points", "plus_minus", "shots", "sh_pct", "pim", "points_60", "toi", "assists_primary", "assists_secondary",
     "primary_points", "ipp", "i_xg", "i_cf", "i_ff", "i_lds", "i_mds", "i_hds", "rebounds_created", "rebound_shots", "rebound_goals", "rush_attempts", "rush_goals", "gax", "blocks", "faceoff_wins", "faceoff_losses", "fo_pct",
-    "hits", "hits_taken", "giveaways", "takeaways", "penalties_drawn", "penalties_taken"]);
+    "hits", "hits_taken", "giveaways", "takeaways", "penalties_taken", "penalties_drawn"]);
   SKATER_STATS.forEach(def => { def.group = INDIVIDUAL_IDS.has(def.id) ? "Individual" : "On-Ice"; });
   SKATER_STATS.sort((a, b) => (a.group === b.group ? 0 : a.group === "Individual" ? -1 : 1));   // stable: each group keeps its order
   // The teams' menu has a Standings group (the points, record and rank, which only exist for all situations) above the Stats group
@@ -859,7 +859,6 @@
   if (params.has("kind")) setChecked(kindInputs, params.get("kind"));
   seasonSelect.value = params.has("season") && [...seasonSelect.options].some(o => o.value === params.get("season")) ? params.get("season") : seasonSelect.options[0].value;
   if (params.has("situation")) situationSelect.value = params.get("situation");
-  setGoalieSituations(situationSelect, kind() === "goalies");
   if (["each", "group"].includes(params.get("mode"))) setChecked(modeInputs, params.get("mode"));
   if (params.has("group_size")) groupSizeSelect.value = Math.max(2, Math.min(82, Math.round(Number(params.get("group_size"))) || 5));
   if (params.has("rate") && [...rateSelect.options].some(o => o.value === params.get("rate"))) rateSelect.value = params.get("rate");
@@ -896,18 +895,25 @@
   }
   addInput.addEventListener("input", () => { clearTimeout(addInput.timer); addInput.timer = setTimeout(addFromInput, 200); });
 
+  let resetOnSubmit = false; // a new season starts the chart over with that season's players
+  const settingsSubmit = StatsSubmit.attach(form, document.getElementById("trend-submit-button"), () => {
+    if (resetOnSubmit) { entityKey = ""; styles = {}; resetOnSubmit = false; }
+    update(true);
+  });
   form.addEventListener("change", event => {
     const name = event.target.name;
     if (event.target === addInput) return;
     if (name === "kind") {
-      setGoalieSituations(situationSelect, kind() === "goalies");
       chosen = []; chosenDefaultsApplied = false; styles = {};
       pickedTeams = []; teamDefaultsApplied = false;
+      settingsSubmit.clear(); resetOnSubmit = false;
       fillStats(null); update(true); return;
     }
-    if (name === "season") { entityKey = ""; styles = {}; update(true); return; }
-    if (name === "situation") { fillStats(statSelect.value); update(true); return; }
-    if (name === "mode" || name === "rate" || name === "group_size") { draw(); describe(); writeUrl(); return; }
+    // The season and situation wait for the Submit Settings button before the chart reloads
+    if (name === "season") { resetOnSubmit = true; settingsSubmit.mark(); return; }
+    if (name === "situation") { fillStats(statSelect.value); settingsSubmit.mark(); return; }
+    if (name === "rate" || name === "group_size") { settingsSubmit.mark(); return; }   // in Data Settings, so they wait for Submit Settings
+    if (name === "mode") { draw(); describe(); writeUrl(); return; }
   });
   // The stat menu sits on the chart's Y axis, outside the form
   statSelect.addEventListener("change", () => { draw(); describe(); writeUrl(); });

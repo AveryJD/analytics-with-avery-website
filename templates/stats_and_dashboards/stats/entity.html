@@ -49,7 +49,7 @@
       <div id="player-situation-field">
         <label for="player-situation">Situation</label>
         <select id="player-situation" name="situation">
-          {% for value, label in situations.items() if not (kind == 'goalie' and value == '5v4') %}<option value="{{ value }}"{% if value == 'all' %} selected{% endif %}>{{ label }}</option>{% endfor %}
+          {% for value, label in situations.items() %}<option value="{{ value }}"{% if value == 'all' %} selected{% endif %}>{{ label }}</option>{% endfor %}
         </select>
       </div>
 
@@ -94,7 +94,7 @@
       <div id="roster-situation-field">
         <label for="roster-situation">Situation</label>
         <select id="roster-situation" name="situation">
-          {% for value, label in situations.items() if not (kind == 'goalie' and value == '5v4') %}<option value="{{ value }}"{% if value == 'all' %} selected{% endif %}>{{ label }}</option>{% endfor %}
+          {% for value, label in situations.items() %}<option value="{{ value }}"{% if value == 'all' %} selected{% endif %}>{{ label }}</option>{% endfor %}
         </select>
       </div>
 

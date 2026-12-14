@@ -69,7 +69,7 @@
           {% if not page.locked_situation %}<div id="dash-situation-field">
             <label for="dash-situation">Situation</label>
             <select id="dash-situation" name="situation">
-              {% for value, label in situations.items() if not (kind == 'goalies' and value == '5v4') %}<option value="{{ value }}"{% if value == (page.locked_situation or page.default_situation) %} selected{% endif %}>{{ label }}</option>{% endfor %}
+              {% for value, label in situations.items() %}<option value="{{ value }}"{% if value == (page.locked_situation or page.default_situation) %} selected{% endif %}>{{ label }}</option>{% endfor %}
             </select>
           </div>{% endif %}
           <input type="hidden" id="dash-team-scope" name="team_scope" value="all">
@@ -115,6 +115,7 @@
             </div>
           </div>{% else %}<input type="hidden" name="min_by" value="toi"><input type="hidden" name="min_value" value="1">{% endif %}
         </div>
+          <div class="stats-submit-row"><button type="button" class="stats-submit-button" id="dash-submit-button" aria-disabled="true">Submit Settings</button></div>
         </div>
         <div class="stats-panels" id="dash-panels"></div>
         {% if kind in ('skaters', 'goalies') %}<label class="stats-toggle-option" id="dash-aggregate-teams"><input type="checkbox" name="aggregate_teams" checked><span class="stats-toggle-dot" aria-hidden="true"></span><span>Aggregate Teams</span></label>{% endif %}

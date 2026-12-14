@@ -90,9 +90,7 @@ STATS_SITUATIONS = {'all': 'All Situations', '5v5': 'Even Strength (5v5)', '5v4'
 
 
 def situations_for(kind: str) -> dict:
-    """The strength situations a kind of table offers: goalies have no 5v4 rows, since a goalie faces almost no shots on the power play."""
-    if kind in ('goalies', 'goalie'):
-        return {key: label for key, label in STATS_SITUATIONS.items() if key != '5v4'}
+    """The strength situations a kind of table offers: every kind has all four (a goalie's 5v4 is the shots faced while their own team is on the power play)."""
     return STATS_SITUATIONS
 
 

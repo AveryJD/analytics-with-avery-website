@@ -30,6 +30,17 @@
   const linePlayerPage = "player";
   const seasonStart = form.elements.season;
   const seasonEnd = form.elements.season_end;
+  // The lines page shows at most this many seasons at a time (the server enforces the same limit)
+  const MAX_SEASONS = tableEl.dataset.api === "/api/lines" ? 5 : Infinity;
+  // Grey out the To seasons before the From season (and, on the lines page, past the limit), so an invalid range can't be picked
+  const limitSeasonEnd = () => {
+    const values = Array.from(seasonStart.options, o => o.value).sort();
+    const last = values[Math.min(values.indexOf(seasonStart.value) + MAX_SEASONS - 1, values.length - 1)];
+    Array.from(seasonEnd.options).forEach(o => { o.disabled = o.value < seasonStart.value || o.value > last; });
+    if (seasonEnd.value > last) seasonEnd.value = last;
+  };
+  // Changed settings wait for the Submit Settings button before the table reloads
+  const settingsSubmit = StatsSubmit.attach(form, document.getElementById("stats-submit-button"), () => load());
   const teamScope = form.elements.team_scope; // a hidden field the Teams picker keeps up to date
 
 
@@ -90,6 +101,7 @@
   // Older links only name one season; the range then covers just that season
   if (params.has("season") && !params.has("season_end")) seasonEnd.value = seasonStart.value;
   if (seasonEnd.value < seasonStart.value) seasonEnd.value = seasonStart.value;
+  limitSeasonEnd();
   updateTeamRange();
   teamPicker.setScope(params.get("team_scope") || "all");
 
@@ -409,7 +421,9 @@
     if (strengthNote) strengthNote.hidden = !(form.elements.situation && !form.elements.situation.disabled && seasonStart.value <= "2009-2010" && seasonEnd.value >= "2009-2010");
   }
 
+  let requestActive = false; // whether the newest request is still loading
   async function load() {
+    settingsSubmit.clear();
     updateDataNote();
     const query = currentQuery();
     const shown = new URLSearchParams(query);
@@ -429,13 +443,17 @@
     if (standingsLink) standingsLink.href = `/stats/standings?season=${seasonEnd.value}`;
 
     if (pendingRequest) pendingRequest.abort();
-    pendingRequest = new AbortController();
+    const request = new AbortController();
+    pendingRequest = request;
+    requestActive = true;
     setStatus("");
     tableEl.classList.add("is-loading");
 
     try {
-      const response = await fetch(`${API_URL}?${query}`, { signal: pendingRequest.signal });
+      const response = await fetch(`${API_URL}?${query}`, { signal: request.signal });
       const text = await response.text();
+      // A newer request has replaced this one while it was loading, so its rows are not drawn
+      if (request.signal.aborted) return;
       let payload;
       try {
         payload = JSON.parse(text);
@@ -509,7 +527,8 @@
       if (error.name === "AbortError") return;
       setStatus(error.plain ? error.message : `Could not load stats: ${error.message}`);
     } finally {
-      tableEl.classList.remove("is-loading");
+      // Only the newest request takes the spinner away (an older one finishing must not hide the spinner of the one still loading)
+      if (pendingRequest === request) { requestActive = false; tableEl.classList.remove("is-loading"); }
     }
   }
 
@@ -558,6 +577,7 @@
     // Keep the season range valid: the end can't be before the start
     if (event.target === seasonStart && seasonEnd.value < seasonStart.value) seasonEnd.value = seasonStart.value;
     if (event.target === seasonEnd && seasonStart.value > seasonEnd.value) seasonStart.value = seasonEnd.value;
+    limitSeasonEnd();
     if (event.target === seasonStart || event.target === seasonEnd) updateTeamRange();
     if (event.target.name === "stat_type") {
       syncSituationLock();
@@ -571,13 +591,12 @@
       if (gameRange.value !== "all" && !(gameRange.value === "last" ? form.elements.last_n.value : form.elements.date_from.value || form.elements.date_to.value)) return;
     }
     if (event.target.name === "line_type") syncStrength();
-    load();
+    // The team choice applies at once; the Data Settings wait for Submit Settings
+    if (event.target.name === "team_scope" || event.target.name === "stat_type" || event.target.name === "line_type") { load(); return; }
+    settingsSubmit.mark();
   });
 
-  minValue.addEventListener("input", () => {
-    clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(load, 300);
-  });
+  minValue.addEventListener("input", () => settingsSubmit.mark());
   // A minimum below 1 (or left blank) snaps back to 1
   minValue.addEventListener("change", () => { minValue.value = minimum(); });
 

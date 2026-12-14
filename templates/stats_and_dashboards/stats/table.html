@@ -82,7 +82,7 @@
           <div id="stats-situation-field"{% if page.locked_situation %} hidden{% endif %}>
             <label for="stats-situation">Situation</label>
             <select id="stats-situation" name="situation"{% if page.locked_situation %} disabled{% endif %}>
-              {% for value, label in situations.items() if not (kind == 'goalies' and value == '5v4') %}<option value="{{ value }}"{% if value == (page.locked_situation or page.default_situation or 'all') %} selected{% endif %}>{{ label }}</option>{% endfor %}
+              {% for value, label in situations.items() %}<option value="{{ value }}"{% if value == (page.locked_situation or page.default_situation or 'all') %} selected{% endif %}>{{ label }}</option>{% endfor %}
             </select>
           </div>
 
@@ -151,6 +151,7 @@
             {{ stats_toggle('venue', 'Venue', [('all', 'Home and Away'), ('home', 'Home'), ('away', 'Away')], 'all', field_id='stats-venue-field', stack=True) }}
           </div>{% endif %}
         </div>
+          <div class="stats-submit-row"><button type="button" class="stats-submit-button" id="stats-submit-button" aria-disabled="true">Submit Settings</button></div>
         </div>
         <div class="stats-panels" id="stats-panels"></div>
       </div>

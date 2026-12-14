@@ -12,6 +12,8 @@
   const lineTypeSelect = form.elements.line_type;   // F and D (5v5 forward lines and defense pairs), PP and PK
   const seasonStart = form.elements.season;
   const seasonEnd = form.elements.season_end;
+  // Changed settings wait for the Submit Settings button before the comparison reloads
+  const settingsSubmit = StatsSubmit.attach(form, document.getElementById("cmp-submit-button"), () => load());
   const field = id => document.getElementById(id);
   const checked = inputs => [...inputs].find(input => input.checked).value;
   const setChecked = (inputs, value) => inputs.forEach(input => { input.checked = input.value === value; });
@@ -44,20 +46,20 @@
     "xgf", "xga", "xgf_pct", "gf", "ga", "gf_pct", "gax", "sf", "sa", "sf_pct", "cf", "ca", "cf_pct", "ff", "fa", "ff_pct",
     "ldsf", "ldsa", "ldsf_pct", "ldgf", "ldga", "mdsf", "mdsa", "mdsf_pct", "mdgf", "mdga", "hdsf", "hdsa", "hdsf_pct", "hdgf", "hdga",
     "rebounds_created", "rebound_goals", "rebound_attempts_against", "rebound_goals_against", "rush_attempts", "rush_goals", "rush_attempts_against", "rush_goals_against", "blocks",
-    "hits", "hits_taken", "giveaways", "takeaways", "penalties_drawn", "penalties_taken", "pim", "faceoff_wins", "faceoff_losses", "fo_pct",
+    "hits", "hits_taken", "giveaways", "takeaways", "penalties_taken", "penalties_drawn", "pim", "faceoff_wins", "faceoff_losses", "fo_pct",
     "oz_starts", "nz_starts", "dz_starts", "ozs_pct", "nzs_pct", "dzs_pct", "sh_pct", "sv_pct", "pdo",
   ];
   // Lines and skaters' on-ice stats share one list (their shots are the shots on goal, and zone starts come where the events do)
   const ON_ICE_ORDER = [
     "xgf", "xga", "xgf_pct", "xgf_pct_rel", "gf", "ga", "gf_pct", "gf_pct_rel", "sogf", "soga", "sogf_pct", "sogf_pct_rel", "cf", "ca", "cf_pct", "cf_pct_rel", "ff", "fa", "ff_pct", "ff_pct_rel",
     "ldsf", "ldsa", "ldsf_pct", "ldsf_pct_rel", "ldgf", "ldga", "mdsf", "mdsa", "mdsf_pct", "mdsf_pct_rel", "mdgf", "mdga", "hdsf", "hdsa", "hdsf_pct", "hdsf_pct_rel", "hdgf", "hdga",
-    "rebounds_created", "rebound_goals", "rebound_attempts_against", "rebound_goals_against", "rush_attempts", "rush_goals", "rush_attempts_against", "rush_goals_against", "blocks", "hits", "hits_taken", "giveaways", "takeaways", "penalties_drawn", "penalties_taken", "pim",
+    "rebounds_created", "rebound_goals", "rebound_attempts_against", "rebound_goals_against", "rush_attempts", "rush_goals", "rush_attempts_against", "rush_goals_against", "blocks", "hits", "hits_taken", "giveaways", "takeaways", "penalties_taken", "penalties_drawn", "pim",
     "faceoff_wins", "faceoff_losses", "fo_pct",
     "oz_starts", "nz_starts", "dz_starts", "ozs_pct", "nzs_pct", "dzs_pct", "sh_pct", "sv_pct", "pdo",
   ];
   const SKATER_ORDER = [
     "xg", "goals", "gax", "assists", "assists_primary", "assists_secondary", "points", "primary_points", "ipp", "shots", "cf", "ff", "lds", "mds", "hds",
-    "rebounds_created", "rebound_shots", "rebound_goals", "rush_attempts", "rush_goals", "blocks", "hits", "hits_taken", "giveaways", "takeaways", "penalties_drawn", "penalties_taken", "pim",
+    "rebounds_created", "rebound_shots", "rebound_goals", "rush_attempts", "rush_goals", "blocks", "hits", "hits_taken", "giveaways", "takeaways", "penalties_taken", "penalties_drawn", "pim",
     "faceoff_wins", "faceoff_losses", "fo_pct", "sh_pct",
   ];
   const GOALIE_ORDER = [
@@ -90,8 +92,6 @@
       option.hidden = option.disabled = k === "lines" && option.value !== "total" && option.value !== "per60";
     });
     if (k === "lines" && !["total", "per60"].includes(form.elements.rate.value)) form.elements.rate.value = "total";
-    // Goalies have no power-play (5v4) rows, so that choice is not offered for them
-    setGoalieSituations(form.elements.situation, k === "goalies");
     ["a", "b"].forEach(side => {
       field(`cmp-picker-${side}`).querySelector(".cmp-picker-kind").textContent = KIND_NOUNS[k];
       field(`cmp-line-${side}`).hidden = k === "teams";   // a team is picked by the team drop-down alone
@@ -126,6 +126,7 @@
   }
 
   async function load() {
+    settingsSubmit.clear();
     syncControls();
     if (pending) pending.abort();
     pending = new AbortController();
@@ -330,11 +331,14 @@
     if (event.target.closest(".cmp-pickers")) return;
     const name = event.target.name;
     if (name === "player_kind") { setChecked(kindInputs, event.target.value); chosen = { a: null, b: null }; applyDefaults(kind()); load(); return; }
-    if (name === "kind") { chosen = { a: null, b: null }; applyDefaults(kind()); }
+    // Switching who is compared starts over with that kind's defaults right away; the other settings wait for Submit Settings
+    if (name === "kind") { chosen = { a: null, b: null }; applyDefaults(kind()); load(); return; }
     if (name === "season" || name === "season_end") {
       if (seasonEnd.value < seasonStart.value) { if (name === "season") seasonEnd.value = seasonStart.value; else seasonStart.value = seasonEnd.value; }
     }
-    load();
+    if (name === "line_type") { load(); return; }   // the line type sits outside Data Settings, so it applies at once
+    syncControls();   // which choices are shown follows the stat type right away
+    settingsSubmit.mark();
   });
   load();
 })();

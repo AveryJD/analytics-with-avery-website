@@ -50,6 +50,19 @@ const StatsRates = (function () {
     });
   });
 
+  // The To Season list greys out the seasons before the From Season, since they can't be picked (the stat tables page does this itself)
+  document.addEventListener("DOMContentLoaded", () => {
+    if (document.getElementById("stats-table")) return;
+    document.querySelectorAll("form").forEach(form => {
+      const start = form.elements.season;
+      const end = form.elements.season_end;
+      if (!start || !end) return;
+      const grey = () => Array.from(end.options).forEach(option => { option.disabled = option.value < start.value; });
+      grey();
+      form.addEventListener("change", event => { if (event.target === start || event.target === end) grey(); });
+    });
+  });
+
   return { limit };
 })();
 
@@ -305,7 +318,7 @@ const StatsColumns = (function () {
     "Offense": ON_ICE_PRESETS.Offense,
     "Defense": [...ON_ICE_PRESETS.Defense, "blocks", "takeaways", "giveaways"],
     "Shares": ON_ICE_PRESETS.Shares,
-    "Other": [...ON_ICE_PRESETS.Other, "hits", "hits_taken", "penalties_drawn", "penalties_taken", "pim", "faceoff_wins", "faceoff_losses", "fo_pct"],
+    "Other": [...ON_ICE_PRESETS.Other, "hits", "hits_taken", "penalties_taken", "penalties_drawn", "pim", "faceoff_wins", "faceoff_losses", "fo_pct"],
   };
   const SKATER_WAR_ADVANCED = ["gp", "toi", "gar", "war"].concat(
     ["5v5", "5v4", "4v5", "oes", "opp", "opk"].flatMap(state => [`war_off_${state}`, `war_def_${state}`, `war_fin_${state}`, `war_pen_${state}`]));
@@ -324,7 +337,7 @@ const StatsColumns = (function () {
       "Basic": ["gp", "toi", "goals", "assists", "points", "shots", "blocks", "hits", "pim"],
       "Offense": ["gp", "toi", "goals", "assists", "assists_primary", "assists_secondary", "points", "primary_points", "ipp", "shots", "sh_pct", "xg", "gax", "cf", "ff", "lds", "mds", "hds", "rebounds_created", "rebound_shots", "rebound_goals", "rush_attempts", "rush_goals"],
       "Defense": ["gp", "toi", "blocks", "takeaways", "giveaways"],
-      "Other": ["gp", "toi", "faceoff_wins", "faceoff_losses", "fo_pct", "hits", "hits_taken", "penalties_drawn", "penalties_taken", "pim"],
+      "Other": ["gp", "toi", "faceoff_wins", "faceoff_losses", "fo_pct", "hits", "hits_taken", "penalties_taken", "penalties_drawn", "pim", "pim_drawn"],
     },
     "standings:table": {
       "Basic": ["gp", "w", "l", "otl", "points", "point_pct", "gf", "ga", "diff", "pp_pct", "pk_pct", "home", "away"],
@@ -359,7 +372,7 @@ const StatsColumns = (function () {
       "Offense": ["gp", "toi", "gf", "xgf", "gax", "cf", "ff", "sf", "ldsf", "ldgf", "mdsf", "mdgf", "hdsf", "hdgf", "sh_pct", "rebounds_created", "rebound_goals", "rush_attempts", "rush_goals"],
       "Defense": ["gp", "toi", "ga", "xga", "ca", "fa", "sa", "ldsa", "ldga", "mdsa", "mdga", "hdsa", "hdga", "sv_pct", "rebound_attempts_against", "rebound_goals_against", "rush_attempts_against", "rush_goals_against", "blocks"],
       "Shares": ["gp", "toi", "gf_pct", "xgf_pct", "cf_pct", "ff_pct", "sf_pct", "ldsf_pct", "mdsf_pct", "hdsf_pct", "ozs_pct", "nzs_pct", "dzs_pct"],
-      "Other": ["gp", "toi", "pdo", "hits", "hits_taken", "giveaways", "takeaways", "penalties_drawn", "penalties_taken", "pim", "faceoff_wins", "faceoff_losses", "fo_pct",
+      "Other": ["gp", "toi", "pdo", "hits", "hits_taken", "giveaways", "takeaways", "penalties_taken", "penalties_drawn", "pim", "faceoff_wins", "faceoff_losses", "fo_pct",
         "oz_starts", "nz_starts", "dz_starts", "ozs_pct", "nzs_pct", "dzs_pct"],
     },
   };
@@ -872,23 +885,26 @@ document.querySelectorAll("[data-more-page]").forEach(button => {
 });
 
 
-// Goalies have no power-play (5v4) rows, so the Situation menus of the pages that switch between kinds leave that choice out for them
-function setGoalieSituations(select, isGoalie) {
-  if (!select) return;
-  if (!select._powerPlay) {
-    const node = select.querySelector('option[value="5v4"]');
-    if (!node) return;
-    select._powerPlay = { node, before: node.nextElementSibling };
+// Submit Settings: the tables and dashboards reload when this button is pressed (or Enter is pressed in a number box) instead of on every change.
+// A change marks the settings as waiting, which fills the button in; loading (from this button or anything else) clears it.
+const StatsSubmit = (function () {
+  function attach(form, button, submit) {
+    let waiting = false;
+    const set = value => {
+      waiting = value;
+      if (!button) return;
+      button.classList.toggle("is-pending", value);
+      button.setAttribute("aria-disabled", String(!value));
+    };
+    set(false);
+    if (button) button.addEventListener("click", () => { if (waiting) { set(false); submit(); } });
+    form.addEventListener("keydown", event => {
+      if (event.key === "Enter" && waiting && event.target.matches && event.target.matches('input[type="number"], select')) { event.preventDefault(); set(false); submit(); }
+    });
+    return { mark: () => set(true), clear: () => set(false), waiting: () => waiting };
   }
-  const { node, before } = select._powerPlay;
-  if (isGoalie && node.parentNode) {
-    const wasChosen = select.value === "5v4";
-    node.remove();
-    if (wasChosen) select.value = "all";
-  } else if (!isGoalie && !node.parentNode) {
-    select.insertBefore(node, before);
-  }
-}
+  return { attach };
+})();
 
 // Column hover: the column under the pointer is shaded in every stats table, as the row under it is
 (function () {

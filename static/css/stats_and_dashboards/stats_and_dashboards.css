@@ -813,7 +813,7 @@ html.dark-mode .team-logo .team-logo-dark {
   align-self: flex-end;
 }
 
-/* The settings buttons (Data, Team, Column and Reset) are as tall as the search box too */
+/* The settings buttons (Data, Team, Column, Submit and Reset) are as tall as the search box too */
 .stats-searchbar .stats-columns-button,
 .stats-searchbar .stats-more-toggle,
 .stats-searchbar .stats-reset-button {
@@ -2034,4 +2034,43 @@ html.dark-mode .team-logo .team-logo-dark {
     white-space: normal;
     line-height: 1.2;
   }
+}
+
+
+/* The Submit Settings button sits at the bottom right of the Data Settings section */
+.stats-submit-row {
+  display: flex;
+  flex: 0 0 100%;
+  justify-content: flex-end;
+}
+
+/* Submit Settings: the tables and dashboards reload only when it is pressed. It is muted while there is nothing new to submit, and filled in when a setting has changed */
+.stats-submit-button {
+  padding: 0.45rem 0.9rem;
+  border: var(--border);
+  border-radius: var(--button-radius);
+  background-color: var(--bg-page);
+  color: var(--text-main);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: bold;
+  opacity: 0.55;
+  cursor: default;
+}
+
+.stats-submit-button.is-pending {
+  border-color: var(--link);
+  background-color: var(--link);
+  color: var(--bg-page);
+  opacity: 1;
+  cursor: pointer;
+}
+
+.stats-submit-button.is-pending:hover {
+  filter: brightness(1.1);
+}
+
+.stats-submit-button:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 1px;
 }

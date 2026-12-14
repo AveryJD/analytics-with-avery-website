@@ -14,6 +14,8 @@
   const kindInputs = form.querySelectorAll('input[name="kind"]');
   const seasonStart = form.elements.season;
   const seasonEnd = form.elements.season_end;
+  // Changed settings (seasons, situation, line type, team) wait for the Submit Settings button before the map reloads
+  const settingsSubmit = StatsSubmit.attach(form, document.getElementById("shot-submit-button"), () => refresh(false));
   const teamSelect = form.elements.team;
   const entitySelect = form.elements.entity;   // who is mapped: a skater, a goalie or a line
   const situationSelect = form.elements.situation;
@@ -371,6 +373,8 @@
         add({ Goal: "Goal on", Shot: "Shot on", Miss: "Missed Shot on" }[kindOfShot], "dash-tip-team");
         add(other ? name(other) : "Empty Net", "dash-tip-goalie");
       }
+      // The model's xG for the shot (a blocked shot has none); for shots, the field that holds an event's detail holds the xG
+      if (detail !== null && detail !== undefined) add(`xG: ${detail.toFixed(3)}`, "dash-tip-team");
     } else if (type === "hits") {
       // On a hits taken dot the player the map is of was the one hit, so the two names swap places
       const taken = payload.results[result] === "Hit Taken";
@@ -593,6 +597,7 @@
 
   // Everything that changes who is mapped reloads the list first, then the shots
   async function refresh(fromKind) {
+    settingsSubmit.clear();
     plotEl.classList.add("is-loading");
     try {
       syncControls();
@@ -615,7 +620,6 @@
   seasonEnd.value = params.has("season_end") && [...seasonEnd.options].some(o => o.value === params.get("season_end")) ? params.get("season_end") : seasonStart.value;
   if (seasonEnd.value < seasonStart.value) seasonEnd.value = seasonStart.value;
   if (params.has("situation")) situationSelect.value = params.get("situation");
-  setGoalieSituations(situationSelect, kind() === "goalies");
   // The line type is F, D, PP or PK (older links had a strength of es, pp or pk and a line type of F or D)
   const wantedType = ["pp", "pk"].includes(params.get("strength")) ? params.get("strength").toUpperCase() : params.get("line_type");
   if (wantedType && [...lineTypeSelect.options].some(o => o.value === wantedType)) lineTypeSelect.value = wantedType;
@@ -634,14 +638,17 @@
     if (name === "view") { describe(); draw(); writeUrl(); return; }
     if (name === "event") { syncControls(); loadShots(); return; }
     if (name === "entity") { entityId = entitySelect.value; loadShots(); return; }
-    if (name === "kind") { setGoalieSituations(situationSelect, kind() === "goalies"); entityId = null; teamPicked = false; refresh(true); return; }
+    if (name === "kind") { entityId = null; teamPicked = false; refresh(true); return; }
     if (name === "team") teamPicked = true;
     if (name === "season" || name === "season_end") {
       if (seasonEnd.value < seasonStart.value) { if (name === "season") seasonEnd.value = seasonStart.value; else seasonStart.value = seasonEnd.value; }
       fillTeams(teamSelect.value);
     }
     if (name === "line_type") entityId = null;
-    refresh(false);
+    // The team and line type sit outside Data Settings, so they apply at once
+    if (name === "team" || name === "line_type") { refresh(false); return; }
+    syncControls();
+    settingsSubmit.mark();
   });
   new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
   let resizeTimer = null;
