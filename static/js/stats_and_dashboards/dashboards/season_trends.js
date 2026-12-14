@@ -14,6 +14,8 @@
   const chipsEl = document.getElementById("trend-chips");
   const addInput = document.getElementById("trend-add");
   const kindInputs = form.querySelectorAll('input[name="kind"]');
+  const dashboardBase = window.location.pathname.split("/").slice(0, 3).join("/"); // /dashboards/<name>; the kind follows it
+  const pathKind = window.location.pathname.split("/")[3];
   const seasonSelect = form.elements.season;
   const statSelect = form.elements.stat;
   const situationSelect = form.elements.situation;
@@ -811,13 +813,13 @@
 
   // Putting it together
   function writeUrl() {
-    const shown = new URLSearchParams({ kind: kind(), season: seasonSelect.value, stat: statSelect.value });
+    const shown = new URLSearchParams({ season: seasonSelect.value, stat: statSelect.value });
     shown.set("situation", situationSelect.value);
     if (rateApplies(statDef())) shown.set("rate", rateSelect.value);
     if (eachGame()) shown.set("mode", "each");
     if (grouped()) { shown.set("mode", "group"); shown.set("group_size", groupSize()); }
     if (chosen.length) shown.set("ids", chosen.join(","));
-    window.history.replaceState(null, "", `${window.location.pathname}?${shown}`);
+    window.history.replaceState(null, "", `${dashboardBase}/${kind()}?${shown}`);
   }
 
   function describe() {
@@ -856,7 +858,7 @@
 
   let chosenDefaultsApplied = false;
   const params = new URLSearchParams(window.location.search);
-  if (params.has("kind")) setChecked(kindInputs, params.get("kind"));
+  if (pathKind) setChecked(kindInputs, pathKind);
   seasonSelect.value = params.has("season") && [...seasonSelect.options].some(o => o.value === params.get("season")) ? params.get("season") : seasonSelect.options[0].value;
   if (params.has("situation")) situationSelect.value = params.get("situation");
   if (["each", "group"].includes(params.get("mode"))) setChecked(modeInputs, params.get("mode"));

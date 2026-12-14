@@ -147,8 +147,10 @@ COMPARE_DEFAULTS = {
 }
 
 
-@bp.route('/dashboards/compare')
-def dashboards_compare():
+@bp.route('/dashboards/compare/<string:kind>')
+def dashboards_compare(kind):
+    if kind not in DASHBOARD_PAGES:
+        abort(404)
     seasons, _ = stats_options()
     return render_template(
         'stats_and_dashboards/dashboards/compare.html',
@@ -163,8 +165,10 @@ def dashboards_compare():
     )
 
 
-@bp.route('/dashboards/season-trends')
-def dashboards_season_trends():
+@bp.route('/dashboards/season-trends/<string:kind>')
+def dashboards_season_trends(kind):
+    if kind not in ('skaters', 'goalies', 'teams'):   # there are no lines to follow game by game
+        abort(404)
     seasons = sorted(game_seasons(), reverse=True)
     # The teams of each conference and division in each season, for the team groups
     team_meta = get_stats_team_meta()
@@ -185,13 +189,15 @@ def dashboards_season_trends():
     )
 
 
-@bp.route('/dashboards/event-map')
-def dashboards_event_map():
+@bp.route('/dashboards/event-map/<string:kind>')
+def dashboards_event_map(kind):
+    if kind not in DASHBOARD_PAGES:
+        abort(404)
     seasons, scopes_by_season = stats_options()
     available = set(shot_seasons())
     return render_template(
         'stats_and_dashboards/dashboards/event_map.html',
-        kind='skaters',
+        kind=kind,
         seasons=[s for s in seasons if s in available] or seasons,
         scopes_by_season=scopes_by_season,
         team_names=TEAM_NAMES,
@@ -202,7 +208,7 @@ def dashboards_event_map():
     )
 
 
-@bp.route('/dashboards/xy/<string:kind>')
+@bp.route('/dashboards/scatter/<string:kind>')
 def dashboards_kind(kind):
     if kind not in DASHBOARD_PAGES:
         abort(404)

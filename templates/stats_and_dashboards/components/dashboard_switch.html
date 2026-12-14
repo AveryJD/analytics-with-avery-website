@@ -1,10 +1,10 @@
 {# The choice between the dashboards, drawn as the first control of each dashboard's filters (the Skaters/Goalies/Lines/Teams choice is in the row
-   of tabs above, as on the stats pages). Set dash_tab to the current dashboard ('xy', 'event-map', 'season-trends' or 'compare') and tab_active to the kind.
+   of tabs above, as on the stats pages). Set dash_tab to the current dashboard ('scatter', 'event-map', 'season-trends' or 'compare') and tab_active to the kind.
    Every link opens its dashboard on Skaters, so switching dashboards always starts over there (the category tabs keep the choice within a dashboard). #}
 <div class="stats-segmented" role="navigation" aria-label="Dashboards">
   {% set kind_now = 'skaters' %}
   {# Switching dashboards always starts on Skaters, whichever category was open #}
-  {% for slug, label, href in [('xy', 'Scatter Plot', '/dashboards/xy/skaters'), ('season-trends', 'Season Trends', '/dashboards/season-trends?kind=skaters'), ('event-map', 'Event Map', '/dashboards/event-map?kind=skaters'), ('compare', 'Compare', '/dashboards/compare?kind=skaters')] %}
+  {% for slug, label, href in [('scatter', 'Scatter Plot', '/dashboards/scatter/skaters'), ('season-trends', 'Season Trends', '/dashboards/season-trends/skaters'), ('event-map', 'Event Map', '/dashboards/event-map/skaters'), ('compare', 'Compare', '/dashboards/compare/skaters')] %}
   <a class="stats-segment{% if dash_tab == slug %} is-active{% endif %}" data-dash="{{ slug }}" href="{{ href }}"{% if dash_tab == slug %} aria-current="page"{% endif %}><span>{{ label }}</span></a>
   {% endfor %}
 </div>

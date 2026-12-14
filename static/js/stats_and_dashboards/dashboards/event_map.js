@@ -12,6 +12,8 @@
   const emptyEl = document.getElementById("shot-empty");
   const noteEl = document.getElementById("shot-note");
   const kindInputs = form.querySelectorAll('input[name="kind"]');
+  const dashboardBase = window.location.pathname.split("/").slice(0, 3).join("/"); // /dashboards/<name>; the kind follows it
+  const pathKind = window.location.pathname.split("/")[3];
   const seasonStart = form.elements.season;
   const seasonEnd = form.elements.season_end;
   // Changed settings (seasons, situation, line type, team) wait for the Submit Settings button before the map reloads
@@ -527,7 +529,7 @@
 
   // Loading the shots
   function writeUrl() {
-    const shown = new URLSearchParams({ kind: kind(), season: seasonStart.value, season_end: seasonEnd.value });
+    const shown = new URLSearchParams({ season: seasonStart.value, season_end: seasonEnd.value });
     if (teamSelect.value) shown.set("team", teamSelect.value);
     if (entityId !== null && kind() !== "teams") shown.set("entity", entityId);
     if (kind() === "lines") shown.set("line_type", lineType());
@@ -536,7 +538,7 @@
     if (checked(viewInputs) === "heat") shown.set("view", "heat");
     if (eventKey() !== "shots") shown.set("event", eventKey());
     if (turnedOff.size) shown.set("off", [...turnedOff].join(","));
-    window.history.replaceState(null, "", `${window.location.pathname}?${shown}`);
+    window.history.replaceState(null, "", `${dashboardBase}/${kind()}?${shown}`);
   }
 
   function describe() {
@@ -614,7 +616,7 @@
 
   // Starting values from the URL
   const params = new URLSearchParams(window.location.search);
-  if (params.has("kind")) kindInputs.forEach(input => { input.checked = input.value === params.get("kind"); });
+  if (pathKind) kindInputs.forEach(input => { input.checked = input.value === pathKind; });
   if (params.has("season") && [...seasonStart.options].some(o => o.value === params.get("season"))) seasonStart.value = params.get("season");
   else seasonStart.value = seasonStart.options[0].value;
   seasonEnd.value = params.has("season_end") && [...seasonEnd.options].some(o => o.value === params.get("season_end")) ? params.get("season_end") : seasonStart.value;

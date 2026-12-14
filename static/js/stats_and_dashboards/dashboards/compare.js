@@ -7,6 +7,8 @@
   const outEl = document.getElementById("cmp-out");
   const statusEl = document.getElementById("cmp-status");
   const kindInputs = form.querySelectorAll('input[name="kind"]');
+  const dashboardBase = window.location.pathname.split("/").slice(0, 3).join("/"); // /dashboards/<name>; the kind follows it
+  const pathKind = window.location.pathname.split("/")[3];
   const statTypeSelect = form.elements.stat_type;
   const lineTypeSelect = form.elements.line_type;   // F and D (5v5 forward lines and defense pairs), PP and PK
   const seasonStart = form.elements.season;
@@ -114,12 +116,12 @@
   }
 
   function writeUrl() {
-    const shown = new URLSearchParams({ kind: kind(), stat_type: statType(), season: seasonStart.value, season_end: seasonEnd.value,
+    const shown = new URLSearchParams({ stat_type: statType(), season: seasonStart.value, season_end: seasonEnd.value,
       situation: form.elements.situation.value, rate: form.elements.rate.value });
     if (kind() === "lines") shown.set("line_type", lineType());
     if (chosen.a) shown.set("a", chosen.a);
     if (chosen.b) shown.set("b", chosen.b);
-    window.history.replaceState(null, "", `${window.location.pathname}?${shown}`);
+    window.history.replaceState(null, "", `${dashboardBase}/${kind()}?${shown}`);
   }
 
   async function load() {
@@ -298,7 +300,7 @@
 
   // Starting values from the address
   const params = new URLSearchParams(window.location.search);
-  if (params.has("kind")) setChecked(kindInputs, params.get("kind"));
+  if (pathKind) setChecked(kindInputs, pathKind);
   applyDefaults(kind());
   if (params.has("stat_type")) statTypeSelect.value = params.get("stat_type");
   seasonStart.value = params.has("season") ? params.get("season") : seasonStart.options[0].value;

@@ -16,7 +16,7 @@
   {% from "stats_and_dashboards/components/toggle.html" import stats_toggle %}
   <h1>NHL Dashboards</h1>
 
-  {% set tab_active = kind %}{% set dash_tab = 'xy' %}
+  {% set tab_active = kind %}{% set dash_tab = 'scatter' %}
   {% include "stats_and_dashboards/components/mode_link.html" %}
   <div class="panel stats-panel">
     <form class="stats-filters stats-controls" id="dash-filters" onsubmit="return false">

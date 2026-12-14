@@ -842,7 +842,7 @@ const StatsFormat = (function () {
     nav.querySelectorAll("a[data-dash]").forEach(link => {
       const slug = link.dataset.dash;
       // Switching dashboards always starts on Skaters, whichever category is picked here
-      link.href = slug === "xy" ? "/dashboards/xy/skaters" : `/dashboards/${slug}?kind=skaters`;
+      link.href = slug === "scatter" ? "/dashboards/scatter/skaters" : `/dashboards/${slug}/skaters`;
     });
   }
 
@@ -863,7 +863,7 @@ document.addEventListener("click", event => {
   });
   if (tab.matches("label")) {
     event.preventDefault();
-    window.location.href = `${window.location.pathname}?kind=${tab.dataset.kind}`;
+    window.location.href = `${window.location.pathname.split("/").slice(0, 3).join("/")}/${tab.dataset.kind}`;
   }
 });
 
