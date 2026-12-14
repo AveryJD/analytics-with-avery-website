@@ -335,15 +335,16 @@
   height: 1.1rem;
 }
 
-.theme-icon--sun {
+/* The icon shows the mode the site is in: the sun on light, the moon on dark */
+.theme-icon--moon {
   display: none;
 }
 
-html.dark-mode .theme-icon--sun {
+html.dark-mode .theme-icon--moon {
   display: block;
 }
 
-html.dark-mode .theme-icon--moon {
+html.dark-mode .theme-icon--sun {
   display: none;
 }
 
@@ -579,5 +580,27 @@ html.dark-mode .footer-socials img {
 
   .site-name {
     font-size: 1.3rem;
+  }
+}
+
+/* Very narrow phones (320px): the logo, name and the two buttons were wider than the screen */
+@media (max-width: 360px) {
+  .nav-row {
+    padding: 0.5rem 0.75rem;
+    gap: 0.4rem;
+  }
+
+  .site-brand {
+    gap: 0.5rem;
+    padding-right: 0.4rem;
+  }
+
+  .site-logo {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .site-name {
+    font-size: 1.05rem;
   }
 }
