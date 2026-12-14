@@ -1,6 +1,6 @@
 {# The toggle under the page heading that switches between the stat tables and the dashboards. On the dashboards set dash_tab (see tabs.html);
-   tab_active is the kind it keeps. common.js updates the Stat Tables link when the kind is changed on a dashboard. #}
+   both links always open the skaters. #}
 <nav class="view-toggle stats-mode-link" aria-label="Stat tables or dashboards">
-  <a href="/stats/{{ tab_active or 'skaters' }}"{% if dash_tab is not defined %} class="active" aria-current="page"{% endif %}>Stat Tables</a>
-  <a href="/dashboards/xy/{{ tab_active or 'skaters' }}"{% if dash_tab is defined %} class="active" aria-current="page"{% endif %}>Dashboards</a>
+  <a href="/stats/skaters"{% if dash_tab is not defined %} class="active" aria-current="page"{% endif %}>Stat Tables</a>
+  <a href="/dashboards/xy/skaters"{% if dash_tab is defined %} class="active" aria-current="page"{% endif %}>Dashboards</a>
 </nav>

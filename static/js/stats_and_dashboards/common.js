@@ -835,8 +835,8 @@ const StatsFormat = (function () {
     const checked = [...radios].find(input => input.checked);
     if (!checked) return;
     const kind = checked.value;
-    // The Stat Tables toggle opens the stat tables for the kind picked here
-    if (modeLink) modeLink.href = `/stats/${kind}`;
+    // The Stat Tables toggle always opens the skater table, whichever category is picked here
+    if (modeLink) modeLink.href = "/stats/skaters";
     nav.querySelectorAll("a[data-dash]").forEach(link => {
       const slug = link.dataset.dash;
       // Switching dashboards always starts on Skaters, whichever category is picked here
