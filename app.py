@@ -281,11 +281,6 @@ def post_image(filename):
     return send_from_directory(POST_IMAGES_FOLDER, filename)
 
 
-@app.route('/static/post_images/<path:filename>')
-def old_post_image(filename):
-    """Post images used to be served from /static/post_images/; keep links to them (and shared post previews) working."""
-    return redirect(url_for('post_image', filename=filename), code=301)
-
 
 @app.route('/sitemap.xml')
 def sitemap():
