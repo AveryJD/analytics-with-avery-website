@@ -9,7 +9,7 @@ import os
 workers = 1
 
 # A big table or a card can take a few seconds to build; the default 30 seconds would kill the worker mid-request
-timeout = 60
+timeout = 120
 
 # Restart the worker after a few hundred requests, so memory that Python holds on to after a big request (it rarely gives it back
 # to the system) can't build up over days. The restart is a second or two, and a few hundred requests is hours of normal traffic.

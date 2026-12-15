@@ -850,7 +850,7 @@
       writeUrl();
     } catch (error) {
       if (error.name === "AbortError") return;
-      statusEl.textContent = `Could not load the games: ${error.message}`;
+      statusEl.textContent = "";
     } finally {
       plotEl.classList.remove("is-loading");
     }

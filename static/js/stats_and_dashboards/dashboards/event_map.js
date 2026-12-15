@@ -591,7 +591,7 @@
     } catch (error) {
       if (error.name === "AbortError") return;
       emptyEl.hidden = true;
-      statusEl.textContent = `Could not load the shots: ${error.message}`;
+      statusEl.textContent = "";
     } finally {
       plotEl.classList.remove("is-loading");
     }
@@ -608,7 +608,7 @@
       fillEntities();
       await loadShots();
     } catch (error) {
-      statusEl.textContent = error.message;
+      statusEl.textContent = "";
     } finally {
       plotEl.classList.remove("is-loading");
     }

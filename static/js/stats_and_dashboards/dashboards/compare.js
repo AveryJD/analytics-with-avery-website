@@ -148,7 +148,7 @@
       writeUrl();
     } catch (error) {
       if (error.name === "AbortError") return;
-      statusEl.textContent = `Could not load the stats: ${error.message}`;
+      statusEl.textContent = "";
     } finally {
       outEl.classList.remove("is-loading");
     }

@@ -8,6 +8,7 @@
 {% block meta_description %}{{ page.description }}{% endblock %}
 
 {% block extra_head %}
+  <script>window.MAX_SEASONS = {{ max_seasons|tojson }};</script>
   <script defer src="{{ url_for('static', filename='js/stats_and_dashboards/common.js') }}"></script>
   <script defer src="{{ url_for('static', filename='js/stats_and_dashboards/dashboards/scatter.js') }}"></script>
 {% endblock %}

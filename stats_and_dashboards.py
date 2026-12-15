@@ -64,6 +64,12 @@ def json_response(zipped):
 bp = Blueprint('stats', __name__)
 
 
+@bp.app_context_processor
+def season_limit():
+    """The season limit, for the pages' scripts (null for no limit)."""
+    return {'max_seasons': MAX_SEASONS}
+
+
 # Stats dashboard: allowed values for the filters, checked before anything reaches the database
 STATS_SITUATIONS = {'all': 'All Situations', '5v5': 'Even Strength (5v5)', '5v4': 'Power Play (5v4)', '4v5': 'Penalty Kill (4v5)'}
 
@@ -76,9 +82,31 @@ def situations_for(kind: str) -> dict:
 STATS_RATES = {'total': 'Totals', 'per60': 'Per 60 Minutes', 'per_game': 'Per Game', 'per82': 'Per 82 Games', 'per84': 'Per 84 Games'}
 # Lines only have totals and per 60 (a line's games together vary too much for per game or per 82)
 LINES_RATES = {key: STATS_RATES[key] for key in ('total', 'per60')}
-LINES_MAX_SEASONS = 5
-# The dashboards (the event map's shots in particular) can show this many seasons at a time; the pages grey out the rest
-MAX_DASHBOARD_SEASONS = 3
+
+def read_max_seasons():
+    """
+    How many seasons a stat table or dashboard can show at once, or None for no limit. A big range takes more time and memory than a small
+    server has, so the limit is 3 on Render (which sets the RENDER variable) and none anywhere else. Set STATS_MAX_SEASONS to a number to
+    choose it yourself, or to 0 for no limit.
+    """
+    chosen = os.environ.get('STATS_MAX_SEASONS')
+    if chosen is None:
+        return 3 if os.environ.get('RENDER') else None
+    return int(chosen) or None
+
+
+MAX_SEASONS = read_max_seasons()
+
+
+def last_allowed_season(season, season_end, seasons):
+    """
+    The end of a season range cut back to the season limit. The pages never ask for more (they grey those seasons out), so this only matters for
+    an address typed by hand, which gets the longest range allowed instead of an error.
+    """
+    if not MAX_SEASONS:
+        return season_end
+    in_range = [s for s in sorted(seasons) if s >= season][:MAX_SEASONS]
+    return min(season_end, in_range[-1])
 STATS_POSITIONS = {
     'all': 'All Skaters', 'forward': 'Forwards', 'center': 'Centers', 'winger': 'Wingers',
     'left_wing': 'Left Wingers', 'right_wing': 'Right Wingers', 'defenseman': 'Defensemen',
@@ -451,13 +479,17 @@ def history_args(kind):
     Read and check the situation, rate and stat type for a history request.
 
     :param kind: 'player', 'goalie' or 'team'
-    :return: (situation, rate, stat_type), or None if invalid. WAR has no situation split, so it is always 'all'.
+    :return: (situation, rate, stat_type); anything invalid falls back to the default. WAR has no situation split, so it is always 'all'.
     """
     situation = request.args.get('situation', '5v5')
     rate = request.args.get('rate', 'per60')
     stat_type = request.args.get('stat_type', 'individual')
-    if situation not in STATS_SITUATIONS or rate not in STATS_RATES or stat_type not in TREND_TABLES[kind]:
-        return None
+    if situation not in STATS_SITUATIONS:
+        situation = '5v5'
+    if rate not in STATS_RATES:
+        rate = 'per60'
+    if stat_type not in TREND_TABLES[kind]:
+        stat_type = 'individual'
     if stat_type == 'record':
         return 'all', 'total', stat_type   # a record is whole-game wins and losses: no situation or rate
     return ('all' if stat_type == 'war' else situation), rate, stat_type
@@ -542,9 +574,9 @@ def api_standings():
     group_by = request.args.get('group_by', 'wildcard')
 
     if season not in seasons:
-        return jsonify({'error': f'Unknown season: {season}'}), 400
+        season = max(seasons)
     if group_by not in constants.STANDINGS_GROUPS:
-        return jsonify({'error': 'Invalid grouping'}), 400
+        group_by = 'wildcard'
 
     try:
         zipped = build_standings_payload(season, group_by)
@@ -621,6 +653,14 @@ def build_stats_payload(kind, season, season_end, team_scope, position, situatio
     return payload
 
 
+def number_arg(name, kind, default, lowest):
+    """A number from the address, not below lowest; the default when it is missing or isn't a number."""
+    try:
+        return max(kind(request.args.get(name) or default), lowest)
+    except ValueError:
+        return default
+
+
 def stats_api(kind):
     seasons = set(get_stats_team_meta()['season'])
     season = request.args.get('season_start') or request.args.get('season') or max(seasons)
@@ -636,44 +676,38 @@ def stats_api(kind):
     war_view = request.args.get('war_view', 'simple')
     country = request.args.get('country', 'all')
 
-    try:
-        min_gp = max(int(request.args.get('min_gp', 1)), 0)
-        min_toi = max(float(request.args.get('min_toi', 1)), 1)
-    except ValueError:
-        return jsonify({'error': 'min_gp and min_toi must be numbers'}), 400
-
-    # Game filters: home or away, a date range, and the last N games (blank or 0 for every game)
+    # Anything that isn't a valid choice falls back to the default, so a request never comes back as an error
+    min_gp = number_arg('min_gp', int, 1, 0)
+    min_toi = number_arg('min_toi', float, 1, 1)
     venue = request.args.get('venue', 'all')
     date_from = request.args.get('date_from', '')
     date_to = request.args.get('date_to', '')
-    try:
-        last_n = max(int(request.args.get('last_n') or 0), 0)
-    except ValueError:
-        return jsonify({'error': 'last_n must be a whole number'}), 400
+    last_n = number_arg('last_n', int, 0, 0)
     if venue not in constants.VENUES:
-        return jsonify({'error': f'Invalid venue: {venue!r}'}), 400
-    if any(d and not re.fullmatch(r'\d{4}-\d{2}-\d{2}', d) for d in (date_from, date_to)):
-        return jsonify({'error': 'Dates must look like 2025-12-31'}), 400
+        venue = 'all'
+    date_from, date_to = (d if re.fullmatch(r'\d{4}-\d{2}-\d{2}', d) else '' for d in (date_from, date_to))
     if not query_functions.supported(kind, stat_type):
-        venue, date_from, date_to, last_n = 'all', '', '', 0  # no game-by-game version of this table; keeps the cache from filling with copies
+        venue, date_from, date_to, last_n = 'all', '', '', 0  # no game-by-game version of this table
 
-    if season not in seasons or season_end not in seasons:
-        return jsonify({'error': f'Unknown season: {season} to {season_end}'}), 400
-    if season_end < season:
-        return jsonify({'error': 'The ending season is before the starting season'}), 400
-    # A line table has a row for every line of every season (about 77,000 rows over all of them), which takes too much memory to build for a long range
-    if kind == 'lines' and sum(season <= s <= season_end for s in seasons) > LINES_MAX_SEASONS:
-        return jsonify({'error': f'Lines can be shown for up to {LINES_MAX_SEASONS} seasons at a time. Pick a shorter range.', 'plain': True}), 400
+    if season not in seasons:
+        season = max(seasons)
+    if season_end not in seasons or season_end < season:
+        season_end = season
+    season_end = last_allowed_season(season, season_end, seasons)
     if kind == 'lines' and rate not in LINES_RATES:
-        return jsonify({'error': 'Lines only have totals and per 60'}), 400
-    if position not in STATS_POSITIONS or situation not in STATS_SITUATIONS or rate not in STATS_RATES:
-        return jsonify({'error': 'Invalid position, situation, or rate'}), 400
+        rate = 'total'
+    if position not in STATS_POSITIONS:
+        position = 'all'
+    if situation not in STATS_SITUATIONS:
+        situation = 'all'
+    if rate not in STATS_RATES:
+        rate = 'total'
     if stat_type not in STATS_PAGE_STAT_TYPES[kind]:
-        return jsonify({'error': f'stat_type {stat_type!r} is not available here'}), 400
+        stat_type = 'individual'
     if line_type not in constants.LINE_TYPES:
-        return jsonify({'error': f'Invalid line type: {line_type!r}'}), 400
+        line_type = 'F'
     if war_view not in ('simple', 'advanced', 'all'):
-        return jsonify({'error': f'Invalid WAR view: {war_view!r}'}), 400
+        war_view = 'simple'
     if stat_type != 'war' or kind not in ('skaters', 'goalies'):
         war_view = 'simple'  # only the skater and goalie WAR tables have an advanced view; keeps the cache from filling with copies
     if stat_type == 'record':
@@ -684,7 +718,7 @@ def stats_api(kind):
         # Bios have no situation, rate or aggregation; fixing them keeps the cache from filling with copies
         situation, rate, war_view, aggregate_seasons, aggregate_teams = 'all', 'total', 'simple', True, True
         if country != 'all' and country not in {code for _, code in bio_countries(kind)}:
-            return jsonify({'error': f'Unknown birth country: {country!r}'}), 400
+            country = 'all'
     else:
         country = 'all'
     if kind == 'lines':
@@ -712,12 +746,11 @@ def shot_args():
         return None, (jsonify({'error': 'There is no shot data on this site yet'}), 404)
     season = request.args.get('season') or available[-1]
     season_end = request.args.get('season_end') or season
-    if season not in available or season_end not in available:
-        return None, (jsonify({'error': f'No shot data for {season} to {season_end}'}), 400)
-    if season_end < season:
-        return None, (jsonify({'error': 'The ending season is before the starting season'}), 400)
-    if sum(season <= s <= season_end for s in available) > MAX_DASHBOARD_SEASONS:
-        return None, (jsonify({'error': f'The map can show up to {MAX_DASHBOARD_SEASONS} seasons at a time', 'plain': True}), 400)
+    if season not in available:
+        season = available[-1]
+    if season_end not in available or season_end < season:
+        season_end = season
+    season_end = last_allowed_season(season, season_end, available)
     return (season, season_end), None
 
 
@@ -788,12 +821,11 @@ def api_shot_entities():
         return error
     kind = request.args.get('kind', 'skaters')
     line_type = request.args.get('line_type', 'F')
-    if kind not in ('skaters', 'goalies', 'lines', 'teams') or line_type not in constants.LINE_TYPES:
-        return jsonify({'error': 'Invalid kind or line type'}), 400
-    try:
-        min_toi = max(float(request.args.get('min_toi', 20)), 1)
-    except ValueError:
-        return jsonify({'error': 'min_toi must be a number'}), 400
+    if kind not in ('skaters', 'goalies', 'lines', 'teams'):
+        kind = 'skaters'
+    if line_type not in constants.LINE_TYPES:
+        line_type = 'F'
+    min_toi = number_arg('min_toi', float, 20, 1)
     return jsonify({'entities': build_shot_entities(kind, *seasons, line_type, min_toi)})
 
 
@@ -803,10 +835,12 @@ def game_args():
     kind = request.args.get('kind', 'skaters')
     season = request.args.get('season') or (game_seasons() or [None])[-1]
     situation = request.args.get('situation', 'all')
-    if kind not in constants.GAME_KINDS or situation not in constants.GAME_SITUATIONS:
-        return None, (jsonify({'error': 'Invalid kind or situation'}), 400)
+    if kind not in constants.GAME_KINDS:
+        kind = 'skaters'
+    if situation not in constants.GAME_SITUATIONS:
+        situation = 'all'
     if season not in game_seasons():
-        return None, (jsonify({'error': f'No game-by-game data for {season}'}), 400)
+        season = game_seasons()[-1]
     return (kind, season, situation), None
 
 

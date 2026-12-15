@@ -9,9 +9,10 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 // Lower case and without accents, so a search ignores both
 const normalize = text => (text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
-// The dashboards show at most MAX seasons at a time (a bigger range takes more memory than the server has)
+// The stat tables and dashboards show at most MAX seasons at a time on the live site (a bigger range takes more time and memory than the
+// server has); the page sets window.MAX_SEASONS to null when there is no limit, as there is when the site runs on your own computer
 const SeasonRange = (function () {
-  const MAX = 3;
+  const MAX = window.MAX_SEASONS || Infinity;
   // Grey out the To seasons that can't be picked for the chosen From season, and pull the To season back into range if it is outside it
   const fit = (start, end) => {
     const values = Array.from(start.options, o => o.value).sort();

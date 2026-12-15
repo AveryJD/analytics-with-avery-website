@@ -201,7 +201,7 @@
       statusEl.textContent = "";
     } catch (error) {
       if (error.name === "AbortError") return;
-      statusEl.textContent = `Could not load the standings: ${error.message}`;
+      statusEl.textContent = ""; // failures show nothing
     } finally {
       tableEl.classList.remove("is-loading");
     }

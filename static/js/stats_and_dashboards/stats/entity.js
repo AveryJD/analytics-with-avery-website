@@ -183,7 +183,7 @@
           picker.setTable("standings:history", payload.columns);
           await view.show(definitions(), payload.rows, { field: "season", dir: "asc" });
         } catch (error) {
-          standingsEl.textContent = `Could not load the standings: ${error.message}`;
+          standingsEl.textContent = "";
           view.table = null;
         } finally {
           setLoading(standingsEl, false);
@@ -285,7 +285,7 @@
         await Promise.all(Object.values(tables).map(table => draw(table, restart)));
       } catch (error) {
         if (mine !== request) return;
-        Object.values(tables).forEach(table => { table.view.element.textContent = `Could not load stats: ${error.message}`; table.view.table = null; });
+        Object.values(tables).forEach(table => { table.view.element.textContent = ""; table.view.table = null; });
       } finally {
         if (mine === request) Object.values(tables).forEach(table => setLoading(table.view.element, false));
       }
@@ -357,7 +357,7 @@
       if (limitRates(form, tableHistory)) return await loadTable();
       await fillTable(form.elements.rate.value);
     } catch (error) {
-      seasonTableEl.textContent = `Could not load stats: ${error.message}`;
+      seasonTableEl.textContent = "";
       seasonTable.table = null;
     } finally {
       if (mine === tableRequest) setLoading(seasonTableEl, false);

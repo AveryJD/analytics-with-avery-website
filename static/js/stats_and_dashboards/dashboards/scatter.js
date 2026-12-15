@@ -451,7 +451,7 @@
       writeUrl();
     } catch (error) {
       if (error.name === "AbortError") return;
-      statusEl.textContent = `Could not load stats: ${error.message}`;
+      statusEl.textContent = "";
     } finally {
       // Only the newest request takes the spinner away
       if (pending === request) { loading = false; plotEl.classList.remove("is-loading"); }

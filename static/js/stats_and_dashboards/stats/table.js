@@ -30,15 +30,8 @@
   const linePlayerPage = "player";
   const seasonStart = form.elements.season;
   const seasonEnd = form.elements.season_end;
-  // The lines page shows at most this many seasons at a time (the server enforces the same limit)
-  const MAX_SEASONS = tableEl.dataset.api === "/api/lines" ? 5 : Infinity;
-  // Grey out the To seasons before the From season (and, on the lines page, past the limit), so an invalid range can't be picked
-  const limitSeasonEnd = () => {
-    const values = Array.from(seasonStart.options, o => o.value).sort();
-    const last = values[Math.min(values.indexOf(seasonStart.value) + MAX_SEASONS - 1, values.length - 1)];
-    Array.from(seasonEnd.options).forEach(o => { o.disabled = o.value < seasonStart.value || o.value > last; });
-    if (seasonEnd.value > last) seasonEnd.value = last;
-  };
+  // Grey out the To seasons before the From season and past the season limit (the server enforces the same limit), so an invalid range can't be picked
+  const limitSeasonEnd = () => SeasonRange.fit(seasonStart, seasonEnd);
   // Changed settings wait for the Submit Settings button before the table reloads
   const settingsSubmit = StatsSubmit.attach(form, document.getElementById("stats-submit-button"), () => load());
   const teamScope = form.elements.team_scope; // a hidden field the Teams picker keeps up to date
@@ -525,7 +518,7 @@
       showCount(firstBuild ? totalRows : table.getDataCount("active"));
     } catch (error) {
       if (error.name === "AbortError") return;
-      setStatus(error.plain ? error.message : `Could not load stats: ${error.message}`);
+      setStatus(""); // failures show nothing
     } finally {
       // Only the newest request takes the spinner away (an older one finishing must not hide the spinner of the one still loading)
       if (pendingRequest === request) { requestActive = false; tableEl.classList.remove("is-loading"); }
