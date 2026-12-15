@@ -42,7 +42,7 @@
         {% if page.show_line_type %}<div class="stats-topgroup stats-topgroup--end">
           <span class="stats-group-title" id="stats-line-type-title">Line Type</span>
           <div class="stats-segmented" role="radiogroup" aria-labelledby="stats-line-type-title">
-            {% for value, label in [('F', 'Forward Lines'), ('D', 'Defense Pairs'), ('PP', 'Power Play'), ('PK', 'Penalty Kill')] %}<label class="stats-segment"><input type="radio" name="line_type" value="{{ value }}"{% if loop.first %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}
+            {% for value, label in [('F', '5v5 Forwards'), ('D', '5v5 Defensemen'), ('PP', '5v4 PP Units'), ('PK', '4v5 PK Units')] %}<label class="stats-segment"><input type="radio" name="line_type" value="{{ value }}"{% if loop.first %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}
           </div>
         </div>{% endif %}
       </div>
@@ -56,7 +56,7 @@
 
         <div class="stats-searchbar">
           <div class="stats-search">
-            <label for="stats-search">Search a{{ ' Team' if kind == 'teams' else ' Goalie' if kind == 'goalies' else " Line" if kind == 'lines' else ' Skater' }}</label>
+            <label for="stats-search">Search a{{ ' Team' if kind == 'teams' else ' Goalie' if kind == 'goalies' else " Player's Lines" if kind == 'lines' else ' Skater' }}</label>
             <input type="search" id="stats-search" name="q" autocomplete="off">
           </div>
           {% if page.show_aggregate_teams %}<label class="stats-toggle-option" id="stats-aggregate-teams"><input type="checkbox" name="aggregate_teams" checked><span class="stats-toggle-dot" aria-hidden="true"></span><span>Aggregate Teams</span></label>{% endif %}

@@ -4,6 +4,6 @@
 <div class="stats-topgroup stats-topgroup--end" id="{{ lt_id }}"{% if lt_hidden %} hidden{% endif %}>
   <span class="stats-group-title" id="{{ lt_id }}-title">Line Type</span>
   <div class="stats-segmented" role="radiogroup" aria-labelledby="{{ lt_id }}-title">
-    {% for value, label in [('F', 'Forward Lines'), ('D', 'Defense Pairs'), ('PP', 'Power Play'), ('PK', 'Penalty Kill')] %}<label class="stats-segment"><input type="radio" name="line_type" value="{{ value }}"{% if loop.first %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}
+    {% for value, label in [('F', '5v5 Forwards'), ('D', '5v5 Defensemen'), ('PP', '5v4 PP Units'), ('PK', '4v5 PK Units')] %}<label class="stats-segment"><input type="radio" name="line_type" value="{{ value }}"{% if loop.first %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}
   </div>
 </div>
