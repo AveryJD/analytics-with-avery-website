@@ -349,7 +349,7 @@ html.dark-mode .theme-icon--sun {
 }
 
 .footer {
-  margin-top: 2rem;
+  margin-top: 1rem;
   background: var(--bg-section);
   border-top: 1px solid var(--line);
   width: 100%;
@@ -365,7 +365,7 @@ html.dark-mode .theme-icon--sun {
   gap: 0.5rem 2rem;
   max-width: 80rem;
   margin: 0 auto;
-  padding: 0.6rem 1.5rem;
+  padding: 0.35rem 1.5rem;
 }
 
 .footer-brand {
@@ -436,19 +436,19 @@ html.dark-mode .footer-socials img {
 .footer-legal {
   max-width: 80rem;
   margin: 0 auto;
-  padding: 0.85rem 1.5rem 1.1rem;
+  padding: 0.45rem 1.5rem 0.55rem;
   border-top: 1px solid var(--line);
 }
 
 .footer-legal p {
   margin: 0;
   font-size: 0.62rem;
-  line-height: 1.5;
+  line-height: 1.35;
   color: var(--text-muted);
 }
 
 .footer-legal p + p {
-  margin-top: 0.35rem;
+  margin-top: 0.15rem;
 }
 
 @media (max-width: 860px) {

@@ -48,7 +48,7 @@
       <p>
         GAR and WAR are one model in two units: every component below is calculated in goals first and then converted to wins, so a player's GAR is
         their WAR divided by that season's wins per goal (0.194 in 2025-26, or about 5.2 goals per win). In 2025-26, for example, Connor McDavid's
-        6.40 WAR is 33.0 GAR. The stat tables show both as Total GAR and Total WAR, under the GAR/WAR button. The page builds GAR first, from the components
+        6.40 WAR is 33.0 GAR. The page builds GAR first, from the components
         through replacement level, finishing, penalties, and goalies, and then converts it to WAR in a final step. Goals are the finer unit, while wins
         are easier to relate to the standings.
       </p>
@@ -80,7 +80,7 @@
             <tr><td>Penalty Kill Offense</td><td>Goals added while shorthanded</td><td>Penalty Kill Offense rating and penalty-kill ice time</td><td>Forwards ranked 8th or lower, defensemen 6th or lower</td></tr>
             <tr><td>Penalty Kill Defense</td><td>Goals prevented on the penalty kill</td><td>Penalty Kill Defense rating and penalty-kill ice time</td><td>Forwards ranked 8th or lower, defensemen 6th or lower</td></tr>
             <tr><td>Finishing</td><td>Goals scored beyond what the shot quality (xG) predicts</td><td>Actual goals minus the xG of their own shots, in every strength</td><td>The rate depth players actually shoot at</td></tr>
-            <tr><td>Penalties</td><td>Penalties drawn minus penalties taken</td><td>Net penalty minutes, valued at the xG a power play is worth per minute</td><td>The penalty rate of even-strength depth players</td></tr>
+            <tr><td>Penalties</td><td>Penalties drawn minus penalties taken</td><td>Net penalty minutes, valued at the xG a power play is worth per minute, plus net penalty shots, valued at the xG of a penalty shot</td><td>The penalty rate of even-strength depth players</td></tr>
           </tbody>
         </table>
       </div>
@@ -181,10 +181,17 @@
             <tr><td>An ordinary penalty</td><td>The player who took it</td><td>The player who drew it</td></tr>
             <tr><td>A penalty nobody drew (puck over the glass, embellishment)</td><td>The player who took it</td><td>No one</td></tr>
             <tr><td>A team penalty (too many men, bench minors, unsuccessful challenges)</td><td>No one, since the "taker" only served the time</td><td>No one</td></tr>
+            <tr><td>A penalty that gives up a penalty shot (a breakaway foul, covering the puck in the crease)</td><td>The player who committed it, at the xG of a penalty shot</td><td>The player who drew it, at the xG of a penalty shot</td></tr>
             <tr><td>Matching fighting majors</td><td>Cancel out for each fighter</td><td>Cancel out for each fighter</td></tr>
           </tbody>
         </table>
       </div>
+      <p>
+        A penalty that gives up a penalty shot carries no penalty minutes, so it is valued on its own: the xG of a penalty shot, which is the
+        share of penalty shots that became goals over the five seasons before (about 0.3 xG, or roughly a one-in-three chance of a goal).
+        It is charged to the player who gave the shot up and credited to the player who drew it, in the strength the committing player's team
+        was at. The shooter's own xG is already in their offense, and the shot's actual result never counts, only the xG.
+      </p>
       <p>
         Penalty value is measured against replacement the same way as finishing, using the penalty rate per hour of ice time of even-strength
         depth players, because the special-teams pools alone are too thin to give a stable baseline. Penalty results are used as measured, with no

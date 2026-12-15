@@ -2339,3 +2339,9 @@ html.dark-mode .team-logo .team-logo-dark {
 [id^="roster-"][id$="-panels"] .stats-columns-panel > .stats-columns-heading {
   margin-bottom: 0;
 }
+
+/* The 1px title spacing above reaches every div in the filter row, including the game filters box, whose gap is the space between Game Range, its dates
+   and Venue (not a title spacing), so it keeps its own gap */
+.stats-filters .stats-filter-row > .stats-game-filters {
+  gap: 0.75rem 1.25rem;
+}

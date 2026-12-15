@@ -310,15 +310,23 @@ const StatsColumns = (function () {
   const ON_ICE_PRESETS = {
     "Offense": ["gp", "toi", "gf", "xgf", "cf", "ff", "sogf", "ldsf", "ldgf", "mdsf", "mdgf", "hdsf", "hdgf", "sh_pct", "rebounds_created", "rebound_goals", "rush_attempts", "rush_goals"],
     "Defense": ["gp", "toi", "ga", "xga", "ca", "fa", "soga", "ldsa", "ldga", "mdsa", "mdga", "hdsa", "hdga", "sv_pct", "rebound_attempts_against", "rebound_goals_against", "rush_attempts_against", "rush_goals_against"],
-    "Shares": ["gp", "toi", "gf_pct", "gf_pct_rel", "xgf_pct", "xgf_pct_rel", "cf_pct", "cf_pct_rel", "ff_pct", "ff_pct_rel", "sogf_pct", "sogf_pct_rel", "ldsf_pct", "ldsf_pct_rel", "mdsf_pct", "mdsf_pct_rel", "hdsf_pct", "hdsf_pct_rel", "ozs_pct", "nzs_pct", "dzs_pct"],
-    "Other": ["gp", "toi", "pdo", "oz_starts", "nz_starts", "dz_starts", "ozs_pct", "nzs_pct", "dzs_pct"],
+    "Shares": ["gp", "toi", "gf_pct", "gf_pct_rel", "xgf_pct", "xgf_pct_rel", "cf_pct", "cf_pct_rel", "ff_pct", "ff_pct_rel", "sogf_pct", "sogf_pct_rel", "ldsf_pct", "ldsf_pct_rel", "mdsf_pct", "mdsf_pct_rel", "hdsf_pct", "hdsf_pct_rel"],
+    "Zone Starts": ["gp", "toi", "oz_starts", "nz_starts", "dz_starts", "ozs_pct", "nzs_pct", "dzs_pct"],
   };
+  // The penalty columns by table: totals, then each NHL category's taken, drawn and minutes (a skater never draws a misconduct; a team or line also has bench penalties)
+  const penaltyColumns = (categories, withoutDrawn) => ["penalties_taken", "penalties_drawn", "net_pen", "pim", "pim_drawn"].concat(
+    categories.flatMap(key => [`${key}_pen`, ...(withoutDrawn.includes(key) ? [] : [`${key}_pen_drawn`]), `${key}_pim`, ...(withoutDrawn.includes(key) ? [] : [`${key}_pim_drawn`])])).concat(["penalty_shots", "penalty_shot_goals"]);
+  const SKATER_PENALTIES = ["gp", "toi"].concat(penaltyColumns(["minor", "major", "match", "misconduct", "fighting"], ["misconduct"]));
+  const TEAM_PENALTIES = ["gp", "toi"].concat(penaltyColumns(["minor", "major", "match", "misconduct", "fighting", "bench"], []));
+  const FACEOFFS = ["gp", "toi", "faceoff_wins", "faceoff_losses", "fo_pct"];
   // Lines have the on-ice stats too, plus the team's other events while they were on the ice
   const LINE_PRESETS = {
     "Offense": ON_ICE_PRESETS.Offense,
-    "Defense": [...ON_ICE_PRESETS.Defense, "blocks", "takeaways", "giveaways"],
+    "Defense": [...ON_ICE_PRESETS.Defense, "blocks", "hits", "hits_taken", "takeaways", "giveaways"],
     "Shares": ON_ICE_PRESETS.Shares,
-    "Other": [...ON_ICE_PRESETS.Other, "hits", "hits_taken", "penalties_taken", "penalties_drawn", "pim", "faceoff_wins", "faceoff_losses", "fo_pct"],
+    "Zone Starts": ON_ICE_PRESETS["Zone Starts"],
+    "Penalties": TEAM_PENALTIES,
+    "Faceoffs": FACEOFFS,
   };
   const SKATER_WAR_ADVANCED = ["gp", "toi", "gar", "war"].concat(
     ["5v5", "5v4", "4v5", "oes", "opp", "opk"].flatMap(state => [`war_off_${state}`, `war_def_${state}`, `war_fin_${state}`, `war_pen_${state}`]));
@@ -336,8 +344,9 @@ const StatsColumns = (function () {
     "skaters:individual": {
       "Basic": ["gp", "toi", "goals", "assists", "points", "shots", "blocks", "hits", "pim"],
       "Offense": ["gp", "toi", "goals", "assists", "assists_primary", "assists_secondary", "points", "primary_points", "ipp", "shots", "sh_pct", "xg", "gax", "cf", "ff", "lds", "mds", "hds", "rebounds_created", "rebound_shots", "rebound_goals", "rush_attempts", "rush_goals"],
-      "Defense": ["gp", "toi", "blocks", "takeaways", "giveaways"],
-      "Other": ["gp", "toi", "faceoff_wins", "faceoff_losses", "fo_pct", "hits", "hits_taken", "penalties_taken", "penalties_drawn", "pim", "pim_drawn"],
+      "Defense": ["gp", "toi", "blocks", "hits", "hits_taken", "takeaways", "giveaways"],
+      "Penalties": SKATER_PENALTIES,
+      "Faceoffs": FACEOFFS,
     },
     "standings:table": {
       "Basic": ["gp", "w", "l", "otl", "points", "point_pct", "rw", "row", "gf", "ga", "diff", "pp_pct", "pk_pct", "home", "away"],
@@ -364,15 +373,16 @@ const StatsColumns = (function () {
     },
     "goalies:individual": {
       "Basic": ["gp", "toi", "shots_against", "saves", "goals_against", "sv_pct"],
-      "Advanced": ["gp", "toi", "xg_against", "gsax", "sv_pct", "rebound_attempts_against", "rebound_xg_against", "rebound_goals_against", "rush_attempts_against", "rush_xg_against", "rush_goals_against"],
-      "Shot Quality": ["gp", "toi", "ld_shots_against", "ld_saves", "ld_xg_against", "ld_sv_pct", "md_shots_against", "md_saves", "md_xg_against", "md_sv_pct", "hd_shots_against", "hd_saves", "hd_xg_against", "hd_sv_pct", "xg_against", "gsax"],
+      "Advanced": ["gp", "toi", "xg_against", "gsax", "rebound_attempts_against", "rebound_xg_against", "rebound_goals_against", "rush_attempts_against", "rush_xg_against", "rush_goals_against"],
+      "Danger Zones": ["gp", "toi", "ld_shots_against", "ld_saves", "ld_goals_against", "ld_xg_against", "ld_sv_pct", "md_shots_against", "md_saves", "md_goals_against", "md_xg_against", "md_sv_pct", "hd_shots_against", "hd_saves", "hd_goals_against", "hd_xg_against", "hd_sv_pct", "gsax"],
     },
     "teams:individual": {
       "Offense": ["gp", "toi", "gf", "xgf", "gax", "cf", "ff", "sf", "ldsf", "ldgf", "mdsf", "mdgf", "hdsf", "hdgf", "sh_pct", "rebounds_created", "rebound_goals", "rush_attempts", "rush_goals"],
-      "Defense": ["gp", "toi", "ga", "xga", "ca", "fa", "sa", "ldsa", "ldga", "mdsa", "mdga", "hdsa", "hdga", "sv_pct", "rebound_attempts_against", "rebound_goals_against", "rush_attempts_against", "rush_goals_against", "blocks"],
-      "Shares": ["gp", "toi", "gf_pct", "xgf_pct", "cf_pct", "ff_pct", "sf_pct", "ldsf_pct", "mdsf_pct", "hdsf_pct", "ozs_pct", "nzs_pct", "dzs_pct"],
-      "Other": ["gp", "toi", "pdo", "hits", "hits_taken", "giveaways", "takeaways", "penalties_taken", "penalties_drawn", "pim", "faceoff_wins", "faceoff_losses", "fo_pct",
-        "oz_starts", "nz_starts", "dz_starts", "ozs_pct", "nzs_pct", "dzs_pct"],
+      "Defense": ["gp", "toi", "ga", "xga", "ca", "fa", "sa", "ldsa", "ldga", "mdsa", "mdga", "hdsa", "hdga", "sv_pct", "rebound_attempts_against", "rebound_goals_against", "rush_attempts_against", "rush_goals_against", "blocks", "hits", "hits_taken", "takeaways", "giveaways"],
+      "Shares": ["gp", "toi", "gf_pct", "xgf_pct", "cf_pct", "ff_pct", "sf_pct", "ldsf_pct", "mdsf_pct", "hdsf_pct"],
+      "Zone Starts": ["gp", "toi", "oz_starts", "nz_starts", "dz_starts", "ozs_pct", "nzs_pct", "dzs_pct"],
+      "Penalties": TEAM_PENALTIES,
+      "Faceoffs": FACEOFFS,
     },
   };
   const DEFAULTS = { "standings:table": "Basic", "goalies:record": "Basic", "skaters:war": "Basic", "goalies:war": "Basic", "skaters:bios": "Player Information", "goalies:bios": "Player Information" };
