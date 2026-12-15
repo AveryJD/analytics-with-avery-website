@@ -621,6 +621,7 @@
   else seasonStart.value = seasonStart.options[0].value;
   seasonEnd.value = params.has("season_end") && [...seasonEnd.options].some(o => o.value === params.get("season_end")) ? params.get("season_end") : seasonStart.value;
   if (seasonEnd.value < seasonStart.value) seasonEnd.value = seasonStart.value;
+  SeasonRange.fit(seasonStart, seasonEnd);
   if (params.has("situation")) situationSelect.value = params.get("situation");
   // The line type is F, D, PP or PK (older links had a strength of es, pp or pk and a line type of F or D)
   const wantedType = ["pp", "pk"].includes(params.get("strength")) ? params.get("strength").toUpperCase() : params.get("line_type");
@@ -645,6 +646,7 @@
     if (name === "team") teamPicked = true;
     if (name === "season" || name === "season_end") {
       if (seasonEnd.value < seasonStart.value) { if (name === "season") seasonEnd.value = seasonStart.value; else seasonStart.value = seasonEnd.value; }
+      SeasonRange.fit(seasonStart, seasonEnd);
       fillTeams(teamSelect.value);
     }
     if (name === "line_type") entityId = null;

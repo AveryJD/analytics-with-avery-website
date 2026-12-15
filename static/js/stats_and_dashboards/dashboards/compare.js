@@ -306,6 +306,7 @@
   seasonStart.value = params.has("season") ? params.get("season") : seasonStart.options[0].value;
   seasonEnd.value = params.has("season_end") ? params.get("season_end") : seasonStart.value;
   if (seasonEnd.value < seasonStart.value) seasonEnd.value = seasonStart.value;
+  SeasonRange.fit(seasonStart, seasonEnd);
   ["situation", "rate"].forEach(name => { if (params.has(name)) form.elements[name].value = params.get(name); });
   // The line type is F, D, PP or PK (older links had a strength of es, pp or pk and a line type of F or D)
   const wantedType = ["pp", "pk"].includes(params.get("strength")) ? params.get("strength").toUpperCase() : params.get("line_type");
@@ -333,6 +334,7 @@
     if (name === "kind") { chosen = { a: null, b: null }; applyDefaults(kind()); load(); return; }
     if (name === "season" || name === "season_end") {
       if (seasonEnd.value < seasonStart.value) { if (name === "season") seasonEnd.value = seasonStart.value; else seasonStart.value = seasonEnd.value; }
+      SeasonRange.fit(seasonStart, seasonEnd);
     }
     if (name === "line_type" || name === "stat_type") { syncControls(); load(); return; }   // the line type sits outside Data Settings, so it applies at once
     syncControls();   // which choices are shown follows the stat type right away

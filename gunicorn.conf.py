@@ -32,6 +32,14 @@ def post_fork(server, worker):
     server.log.info('[memory] worker %s started at %s MB', worker.pid, _memory_mb())
 
 
+def pre_request(worker, req):
+    """Log what a request is about to do when the worker is already over 250 MB, so a request that runs out of memory (and so never reaches
+    post_request) is still named in the logs: the last line before the restart is the request that was running."""
+    used = _memory_mb()
+    if used is not None and used >= 250:
+        worker.log.info('[memory] %s MB before %s %s', used, req.method, req.uri[:160])
+
+
 def post_request(worker, req, environ, resp):
     """Log the memory use after a request when it has moved by 10 MB or more since the last log line, or is over 300 MB."""
     global _last_logged_mb

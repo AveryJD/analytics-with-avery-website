@@ -54,6 +54,7 @@
   if (!params.has("season")) seasonStart.value = seasonEnd.value = seasonStart.options[0].value; // newest season
   else if (!params.has("season_end")) seasonEnd.value = seasonStart.value;
   if (seasonEnd.value < seasonStart.value) seasonEnd.value = seasonStart.value;
+  SeasonRange.fit(seasonStart, seasonEnd);
   updateTeamRange();
   teamPicker.setScope(params.get("team_scope") || "all");
   if (params.has("q")) searchInput.value = params.get("q");
@@ -472,6 +473,7 @@
     if (name === "x" || name === "y" || name === "q" || name === "team_display") return;
     if (name === "season" || name === "season_end") {
       if (seasonEnd.value < seasonStart.value) { if (name === "season") seasonEnd.value = seasonStart.value; else seasonStart.value = seasonEnd.value; }
+      SeasonRange.fit(seasonStart, seasonEnd);
       updateTeamRange();
     }
     // The team choice applies at once; the Data Settings wait for Submit Settings

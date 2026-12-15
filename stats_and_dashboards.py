@@ -13,10 +13,8 @@ import io
 import json
 import os
 import re
-import threading
-from collections import OrderedDict
 from datetime import date
-from functools import lru_cache, wraps
+from functools import wraps
 
 from flask import Blueprint, Response, abort, current_app, jsonify, render_template, request
 
@@ -29,13 +27,8 @@ from stats_dashboard_project.queries import constants, query_functions
 from stats_dashboard_project.queries.constants import AWARDS, TEAM_COLORS, TEAM_NAMES
 
 
-# Payload cache: the stats, event map, standings and game tables only change when the site is redeployed, so each one is built once and
-# kept. Only the gzipped JSON is kept (about a fifth of the size of the JSON itself; a multi-season table can be 90 MB of JSON), and the
-# cache as a whole is limited by size, least recently used first, so it can't grow past what a small server has room for.
-PAYLOAD_CACHE_MAX_BYTES = int(os.environ.get('PAYLOAD_CACHE_MAX_MB', 40)) * 1024 * 1024
-_payload_cache = OrderedDict()
-_payload_cache_bytes = 0
-_payload_cache_lock = threading.Lock()
+# Nothing in this project is cached: every request reads what it needs from the database and lets it go, so the site's memory use
+# doesn't depend on what was asked for earlier. (The payloads are still gzipped, since a multi-season table is large.)
 
 
 def gzip_json(payload):
@@ -55,29 +48,15 @@ def gzip_json(payload):
 
 
 def payload_cache(build):
-    """Cache what a function returns (a dict) as gzipped JSON bytes, which is what the function now returns, within the size limit above."""
+    """Return what a function builds (a dict) as gzipped JSON bytes. The name is kept from when these were cached; nothing is kept now."""
     @wraps(build)
-    def cached(*args):
-        global _payload_cache_bytes
-        key = (build.__name__, args)
-        with _payload_cache_lock:
-            if key in _payload_cache:
-                _payload_cache.move_to_end(key)
-                return _payload_cache[key]
-        zipped = gzip_json(build(*args))
-        with _payload_cache_lock:
-            if key not in _payload_cache:
-                _payload_cache[key] = zipped
-                _payload_cache_bytes += len(zipped)
-            while _payload_cache_bytes > PAYLOAD_CACHE_MAX_BYTES and len(_payload_cache) > 1:
-                _, dropped = _payload_cache.popitem(last=False)
-                _payload_cache_bytes -= len(dropped)
-        return zipped
-    return cached
+    def zipped(*args):
+        return gzip_json(build(*args))
+    return zipped
 
 
 def json_response(zipped):
-    """A cached payload as the JSON response, still gzipped for browsers that accept that."""
+    """A gzipped payload as the JSON response, still gzipped for browsers that accept that."""
     if request.accept_encodings['gzip']:
         return Response(zipped, mimetype='application/json', headers={'Content-Encoding': 'gzip', 'Vary': 'Accept-Encoding'})
     return Response(gzip.decompress(zipped), mimetype='application/json')
@@ -98,6 +77,8 @@ STATS_RATES = {'total': 'Totals', 'per60': 'Per 60 Minutes', 'per_game': 'Per Ga
 # Lines only have totals and per 60 (a line's games together vary too much for per game or per 82)
 LINES_RATES = {key: STATS_RATES[key] for key in ('total', 'per60')}
 LINES_MAX_SEASONS = 5
+# The dashboards (the event map's shots in particular) can show this many seasons at a time; the pages grey out the rest
+MAX_DASHBOARD_SEASONS = 3
 STATS_POSITIONS = {
     'all': 'All Skaters', 'forward': 'Forwards', 'center': 'Centers', 'winger': 'Wingers',
     'left_wing': 'Left Wingers', 'right_wing': 'Right Wingers', 'defenseman': 'Defensemen',
@@ -450,7 +431,6 @@ TREND_TABLES = {
 }
 
 
-@lru_cache(maxsize=64)
 def trend_ranges(kind, situation, rate, stat_type='individual'):
     """One y-axis range per trend stat, covering every player (or team) over every season, so charts share a scale."""
     table, table_key = TREND_TABLES[kind][stat_type]
@@ -516,7 +496,6 @@ def api_team(team):
     return history_response(query_functions.get_team_history(read_team_rows(team, args[0]), team, *args[:2]), 'team')
 
 
-@lru_cache(maxsize=1)
 def standings_availability(seasons):
     """Which standings views each season has: the 2020-21 season had no conferences, and the wild card format only ran in some seasons."""
     standings = read_standings_range(min(seasons), max(seasons))
@@ -543,7 +522,7 @@ def stats_standings():
 
 @payload_cache
 def build_standings_payload(season, group_by):
-    """Build one standings payload; cached (see payload_cache) since standings only change on a redeploy."""
+    """Build one standings payload (gzipped, see payload_cache)."""
     payload = query_functions.get_standings_table(read_standings(season), season, group_by, get_stats_team_meta())
     return payload
 
@@ -578,8 +557,7 @@ def api_standings():
     return json_response(zipped)
 
 
-# Each kind of player's bios, read once (they only change on a redeploy), and the birth countries they have
-@lru_cache(maxsize=2)
+# Each kind of player's bios, and the birth countries they have
 def get_bios(kind):
     return read_bios(kind)
 
@@ -590,7 +568,6 @@ def bio_countries(kind):
     return sorted({constants.COUNTRY_NAMES.get(c, c): c for c in codes}.items())
 
 
-@lru_cache(maxsize=1)
 def get_stats_team_meta():
     return read_team_meta()
 
@@ -600,8 +577,7 @@ def build_stats_payload(kind, season, season_end, team_scope, position, situatio
                         aggregate_seasons, aggregate_teams, stat_type, line_type='F', war_view='simple', country='all',
                         venue='all', date_from='', date_to='', last_n=0):
     """
-    Build one stats table payload. Cached (see payload_cache), since the stats only change when the site is
-    redeployed; kept gzipped because a multi-season table with a row per season is large.
+    Build one stats table payload, gzipped (see payload_cache) because a multi-season table with a row per season is large.
     """
     team_meta = get_stats_team_meta()
     games_filtered = query_functions.supported(kind, stat_type) and query_functions.is_active(venue, date_from, date_to, last_n)
@@ -740,12 +716,14 @@ def shot_args():
         return None, (jsonify({'error': f'No shot data for {season} to {season_end}'}), 400)
     if season_end < season:
         return None, (jsonify({'error': 'The ending season is before the starting season'}), 400)
+    if sum(season <= s <= season_end for s in available) > MAX_DASHBOARD_SEASONS:
+        return None, (jsonify({'error': f'The map can show up to {MAX_DASHBOARD_SEASONS} seasons at a time', 'plain': True}), 400)
     return (season, season_end), None
 
 
 @payload_cache
 def build_shot_payload(kind, entity, season, season_end, situation, side, line_type, team, event='shots'):
-    """One event map payload, cached (see payload_cache) because the events only change when the site is redeployed."""
+    """One event map payload, gzipped (see payload_cache)."""
     events = read_events(season, season_end) if event != 'shots' else None
     if events is not None and events.empty:
         raise ValueError(f'There is no {event.replace("_", " ")} data for {season} to {season_end} yet')
@@ -775,7 +753,6 @@ def api_shot_map():
     return json_response(zipped)
 
 
-@lru_cache(maxsize=64)
 def build_shot_entities(kind, season, season_end, line_type, min_toi):
     """
     Who the shot map can map in a range of seasons: skaters (with the teams they shot for), goalies or teams, most shots first,
@@ -833,7 +810,6 @@ def game_args():
     return (kind, season, situation), None
 
 
-@lru_cache(maxsize=64)
 def build_game_entities(kind, season):
     """
     Who can be followed through a season: the skaters or goalies who played (with their teams), or the teams. They come best first (most points
@@ -866,7 +842,7 @@ def api_game_entities():
 
 @payload_cache
 def build_game_series(kind, season, situation, ids):
-    """A game-by-game payload, cached (see payload_cache)."""
+    """A game-by-game payload, gzipped (see payload_cache)."""
     table = read_game_table(season, kind)
     if kind == 'teams':
         table = query_functions.add_team_standing_columns(table, get_stats_team_meta(), read_standings(season))

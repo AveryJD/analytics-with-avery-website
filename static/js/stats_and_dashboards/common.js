@@ -9,6 +9,20 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 // Lower case and without accents, so a search ignores both
 const normalize = text => (text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
+// The dashboards show at most MAX seasons at a time (a bigger range takes more memory than the server has)
+const SeasonRange = (function () {
+  const MAX = 3;
+  // Grey out the To seasons that can't be picked for the chosen From season, and pull the To season back into range if it is outside it
+  const fit = (start, end) => {
+    const values = Array.from(start.options, o => o.value).sort();
+    const last = values[Math.min(values.indexOf(start.value) + MAX - 1, values.length - 1)];
+    Array.from(end.options).forEach(o => { o.disabled = o.value < start.value || o.value > last; });
+    if (end.value < start.value) end.value = start.value;
+    if (end.value > last) end.value = last;
+  };
+  return { MAX, fit };
+})();
+
 // Per 82 / per 84 games rate options: 82 for 2025-2026 and before, 84 for 2026-2027 and after
 const StatsRates = (function () {
   const LAST_82_SEASON = "2025-2026";
@@ -50,16 +64,16 @@ const StatsRates = (function () {
     });
   });
 
-  // The To Season list greys out the seasons before the From Season, since they can't be picked (the stat tables page does this itself)
+  // The To Season list greys out the seasons before the From Season and the ones more than MAX_SEASONS - 1 after it, since they can't be picked
+  // (the stat tables page does this itself)
   document.addEventListener("DOMContentLoaded", () => {
     if (document.getElementById("stats-table")) return;
     document.querySelectorAll("form").forEach(form => {
       const start = form.elements.season;
       const end = form.elements.season_end;
       if (!start || !end) return;
-      const grey = () => Array.from(end.options).forEach(option => { option.disabled = option.value < start.value; });
-      grey();
-      form.addEventListener("change", event => { if (event.target === start || event.target === end) grey(); });
+      SeasonRange.fit(start, end);
+      form.addEventListener("change", event => { if (event.target === start || event.target === end) SeasonRange.fit(start, end); });
     });
   });
 
