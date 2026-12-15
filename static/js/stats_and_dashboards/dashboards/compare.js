@@ -20,7 +20,7 @@
   const setChecked = (inputs, value) => inputs.forEach(input => { input.checked = input.value === value; });
 
   const APIS = { skaters: "/api/skaters", goalies: "/api/goalies", lines: "/api/lines", teams: "/api/teams" };
-  const KIND_NOUNS = { skaters: "Player", goalies: "Goalie", lines: "Line", teams: "Team" };
+  const KIND_NOUNS = { skaters: "Skater", goalies: "Goalie", lines: "Line", teams: "Team" };
   // What each kind of comparison offers, and the stat that picks who it starts with (the best by it)
   const STAT_TYPES = { skaters: ["individual", "on_ice", "war"], goalies: ["individual", "record", "war"], lines: ["individual"], teams: ["individual"] };
   // The stats each kind starts with its two best by: goals, wins, time together, or wins (the first one the table has)
@@ -39,6 +39,7 @@
 
   // Rows
   const rowKey = row => [row.player_id !== undefined ? row.player_id : row.player_ids ? row.player_ids.join("-") : "", row.team].join("|");
+  const byName = k => k !== "teams";   // players, goalies and lines are found by name (a line by any of its players); teams are picked from a list
   const rowName = row => row.player || row.line || config.team_names[row.team] || row.team;
 
   // Each kind of comparison lists its stats in the same order: expected goals, goals, shots, Corsi and Fenwick, then the danger zones, the events and
@@ -92,8 +93,11 @@
     });
     if (k === "lines" && !["total", "per60"].includes(form.elements.rate.value)) form.elements.rate.value = "total";
     ["a", "b"].forEach(side => {
-      field(`cmp-picker-${side}`).querySelector(".cmp-picker-kind").textContent = KIND_NOUNS[k];
-      field(`cmp-line-${side}`).hidden = k === "teams";   // a team is picked by the team drop-down alone
+      // The title above each picker, in the same wording as the other pages' searches
+      field(`cmp-picker-${side}`).querySelector(".cmp-picker-kind").textContent = `${k === "teams" ? "Select a Team" : `Search a ${KIND_NOUNS[k]}`} (${side === "a" ? "First" : "Second"})`;
+      field(`cmp-line-${side}`).hidden = true;
+      field(`cmp-team-${side}`).hidden = byName(k);
+      field(`cmp-search-box-${side}`).hidden = !byName(k);
     });
   }
 
@@ -162,6 +166,7 @@
     const k = kind();
     ["a", "b"].forEach(side => {
       const row = rows.get(chosen[side]);
+      if (byName(k)) { field(`cmp-search-${side}`).value = row ? rowName(row) : ""; return; }
       const teamSelect = field(`cmp-team-${side}`);
       if (k === "teams") {
         // A drop-down of the teams, by full name; each option is that team's row
@@ -317,6 +322,26 @@
   filtersToggle.addEventListener("click", () => {
     const open = form.classList.toggle("is-open");
     filtersToggle.setAttribute("aria-expanded", String(open));
+  });
+
+  // Players and goalies are found by name: picking one from the list compares them at once
+  ["a", "b"].forEach(side => {
+    const input = field(`cmp-search-${side}`);
+    const other = side === "a" ? "b" : "a";
+    StatsSuggest.attach(input, () => [...rows.values()].map(rowName));
+    input.addEventListener("focus", () => input.select());
+    input.addEventListener("input", () => {
+      const key = [...rows.keys()].find(k => normalize(rowName(rows.get(k))) === normalize(input.value.trim()));
+      if (!key || key === chosen[side] || key === chosen[other]) return;
+      chosen[side] = key;
+      render();
+      writeUrl();
+    });
+    // Leaving the box without a name that matches puts back the one that is compared
+    input.addEventListener("blur", () => {
+      const row = rows.get(chosen[side]);
+      if (row && normalize(rowName(row)) !== normalize(input.value.trim())) input.value = rowName(row);
+    });
   });
 
   ["a", "b"].forEach(side => {

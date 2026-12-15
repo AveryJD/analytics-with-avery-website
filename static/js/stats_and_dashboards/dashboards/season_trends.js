@@ -253,8 +253,8 @@
   // The goalies' menu has the same two groups as their table: the Stats and the Record (which only exists for all situations)
   GOALIE_STATS.forEach(def => { def.group = def.individual ? "Record" : "Stats"; });
   const STATS = { skaters: SKATER_STATS, goalies: GOALIE_STATS, teams: TEAM_STATS };
-  const NOUNS = { skaters: "Player", goalies: "Goalie", teams: "Team" };
-  const PLURALS = { skaters: "Players", goalies: "Goalies", teams: "Teams" };
+  const NOUNS = { skaters: "Skater", goalies: "Goalie", teams: "Team" };
+  const PLURALS = { skaters: "Skaters", goalies: "Goalies", teams: "Teams" };
 
   let entities = [];        // who can be followed: { id, name, team, n }
   let entityKey = "";
@@ -263,6 +263,7 @@
   let totalGames = 82;
   let pending = null;
   let drawn = null;         // what the chart is showing, for hovering
+  let loadedOnce = false;   // whether the first load has finished (until then an empty chart just means the games are still coming)
   let styles = {};          // id -> { rgb, color }: each line is in its team's colour (see assignColors)
   let pickedTeams = [];     // the teams ticked in the team checklist
 
@@ -298,8 +299,8 @@
     field("trend-add-field").hidden = teams;
     document.getElementById("trend-searchbar").dataset.kind = k;
     chipsEl.hidden = teams;   // the teams checklist is the only way to pick teams, so there are no chips for them
-    field("trend-add-label").textContent = `Add a ${NOUNS[k]}`;
-    addInput.placeholder = `Add a ${NOUNS[k]}`;
+    field("trend-add-label").textContent = `Search a ${NOUNS[k]} to Add`;
+    addInput.placeholder = "";
   }
 
   // Teams
@@ -375,7 +376,7 @@
         box.checked = pickedTeams.includes(box.value);
       }
     });
-    field("trend-teams-summary").textContent = pickedTeams.length ? `${pickedTeams.length} Team${pickedTeams.length === 1 ? "" : "s"} Selected` : "Choose Teams";
+    field("trend-teams-summary").textContent = `${pickedTeams.length} Team${pickedTeams.length === 1 ? "" : "s"} Selected`;
   }
 
   // Who is on the chart
@@ -443,7 +444,7 @@
   function syncAdd() {
     const full = chosen.length >= maxLines();
     addInput.disabled = full;
-    addInput.placeholder = full ? `Max ${PLURALS[kind()]} Selected` : `Add a ${NOUNS[kind()]}`;
+    addInput.placeholder = full ? `Max ${PLURALS[kind()]} Selected` : "";
   }
 
   function renderChips() {
@@ -495,7 +496,15 @@
 
   function lineFor(entity, def) {
     const index = Object.fromEntries(series.fields.map((f, i) => [f, i]));
-    const byGame = new Map(entity.rows.map(row => [row[index.game_no], row]));
+    // A traded player can have two games with the same game number (one for each team, whose schedules differ); they are merged into one point
+    // at that number, adding up their counts, so every game is counted and the games the player missed still show as gaps
+    const byGame = new Map();
+    entity.rows.forEach(row => {
+      const earlier = byGame.get(row[index.game_no]);
+      if (!earlier) { byGame.set(row[index.game_no], row); return; }
+      const [first, second] = earlier[index.date] <= row[index.date] ? [earlier, row] : [row, earlier];
+      byGame.set(row[index.game_no], second.map((value, i) => (typeof value === "number" && typeof first[i] === "number" && i !== index.game_no ? value + first[i] : value ?? first[i])));
+    });
     const needed = NUMBERS(def);
     // Game 0 is the start of the season: counts and differences begin at zero, and rates and percentages have no value yet
     // Each game keeps the team the player was on, so a traded player's line changes colour at the trade (a missed game keeps the team before it)
@@ -596,9 +605,8 @@
     emptyEl.hidden = true;
     // With nobody chosen the chart is still drawn, just without lines
     const noLines = !series || !series.entities.length;
+    if (noLines && chosen.length && !loadedOnce) return;
     if (noLines && chosen.length) {
-      emptyEl.hidden = false;
-      emptyEl.textContent = "No games match these filters";
       return;
     }
     const def = statDef();
@@ -618,7 +626,7 @@
     plotEl.style.height = `${height}px`;
     const margin = { left: 96, right: 24, top: 16, bottom: 46 };
     const all = lines.flatMap(line => line.points.map(p => p.value)).filter(v => v !== null);
-    if (!all.length && lines.length) { emptyEl.hidden = false; emptyEl.textContent = "No games match these filters"; return; }
+    if (!all.length && lines.length) return;
     let low = all.length ? Math.min(...all) : 0;
     let high = all.length ? Math.max(...all) : 1;
     // A rank axis runs from 1 (best, at the top) down to the last place of that group: the league, a conference or a division
@@ -771,7 +779,14 @@
     });
     // With many lines, the list is the best and the worst at that game, best first
     let shownRows = rows;
-    if (rows.length > 14) {
+    // The team chart's hover always lists every selected team (best first), in two columns when there are many so the list fits; the skater and
+    // goalie charts list just the best and the worst when there are many lines
+    const allTeams = kind() === "teams";
+    const list = document.createElement("div");
+    list.className = allTeams && rows.length > 14 ? "dash-tip-list dash-tip-list--columns" : "dash-tip-list";
+    if (allTeams) {
+      shownRows = [...rows].sort((p, q) => (q.hasValue ? q.point.value : -Infinity) - (p.hasValue ? p.point.value : -Infinity));
+    } else if (rows.length > 14) {
       const ranked = [...rows].sort((p, q) => (q.hasValue ? q.point.value : -Infinity) - (p.hasValue ? p.point.value : -Infinity));
       shownRows = [...ranked.slice(0, 7), null, ...ranked.slice(-7)];
     } else if (rows.length > 6) {
@@ -780,7 +795,7 @@
     shownRows.forEach(item => {
       const row = document.createElement("span");
       row.className = "dash-tip-row";
-      if (!item) { row.textContent = "…"; tip.appendChild(row); return; }
+      if (!item) { row.textContent = "…"; list.appendChild(row); return; }
       const label = document.createElement("span");
       const swatch = document.createElement("i");
       swatch.className = "trend-swatch";
@@ -790,8 +805,9 @@
       const value = document.createElement("b");
       value.textContent = item.hasValue ? formatValue(def, item.point.value) : "–";
       row.append(label, value);
-      tip.appendChild(row);
+      list.appendChild(row);
     });
+    tip.appendChild(list);
     tip.hidden = false;
     const wrap = plotEl.getBoundingClientRect();
     let left = event.clientX - wrap.left + 16;
@@ -831,7 +847,11 @@
   }
 
   // What changed decides what is fetched: who or what season needs the rows, anything else only redraws them
+  // The spinner shows from the start (the player list loads first) until the newest update is done
+  let updates = 0;
   async function update(refetch) {
+    const mine = ++updates;
+    plotEl.classList.add("is-loading");
     try {
       syncControls();
       await loadEntities();
@@ -844,7 +864,8 @@
       }
       assignColors();
       renderChips();
-      if (refetch) { statusEl.textContent = ""; plotEl.classList.add("is-loading"); await loadSeries(); }
+      if (refetch) { statusEl.textContent = ""; await loadSeries(); }
+      loadedOnce = true;
       draw();
       describe();
       writeUrl();
@@ -852,7 +873,7 @@
       if (error.name === "AbortError") return;
       statusEl.textContent = "";
     } finally {
-      plotEl.classList.remove("is-loading");
+      if (mine === updates) plotEl.classList.remove("is-loading");
     }
   }
 

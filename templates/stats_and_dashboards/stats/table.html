@@ -56,7 +56,8 @@
 
         <div class="stats-searchbar">
           <div class="stats-search">
-            <input type="search" id="stats-search" name="q" autocomplete="off" aria-label="Search {{ 'Team' if kind == 'teams' else 'Player' }}" placeholder="Search {{ 'Team' if kind == 'teams' else 'Player' }}">
+            <label for="stats-search">Search a{{ ' Team' if kind == 'teams' else ' Goalie' if kind == 'goalies' else " Line" if kind == 'lines' else ' Skater' }}</label>
+            <input type="search" id="stats-search" name="q" autocomplete="off">
           </div>
           {% if page.show_aggregate_teams %}<label class="stats-toggle-option" id="stats-aggregate-teams"><input type="checkbox" name="aggregate_teams" checked><span class="stats-toggle-dot" aria-hidden="true"></span><span>Aggregate Teams</span></label>{% endif %}
           <button type="button" class="stats-more-toggle" id="stats-more-toggle" aria-expanded="false" aria-controls="stats-more-filters">Data Settings</button>

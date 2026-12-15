@@ -761,12 +761,12 @@ html.dark-mode .team-logo .team-logo-dark {
 
 .stats-more-toggle::after {
   font-size: 0.7em;
-  content: " \25B2";
+  content: " \25BC";
 }
 
 .stats-filters.is-more-open .stats-more-toggle::after {
   font-size: 0.7em;
-  content: " \25BC";
+  content: " \25B2";
 }
 
 .stats-more {
@@ -786,6 +786,29 @@ html.dark-mode .team-logo .team-logo-dark {
 
 .stats-more > .stats-filter-row {
   display: contents;
+}
+
+/* The Event dropdown is only as wide as its longest option (Possession) */
+.stats-searchbar #shot-event-field:not([hidden]) {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 0.15rem;
+  width: auto;
+}
+
+.stats-searchbar #shot-event-field select {
+  width: auto;
+  min-width: 0;
+}
+
+/* Every search, highlight, add and picker box on the stat tables and dashboards is this wide (and shrinks on a narrow screen) */
+.stats-filters {
+  --search-width: 22rem;
+}
+
+.stats-search[hidden] {
+  display: none !important;
 }
 
 .stats-controls .stats-filter-rows .stats-search {
@@ -814,8 +837,9 @@ html.dark-mode .team-logo .team-logo-dark {
 }
 
 .stats-controls .stats-filter-rows .stats-searchbar .stats-search {
-  flex: 1 1 16rem;
-  max-width: 28rem;
+  flex: 0 1 var(--search-width);
+  width: var(--search-width);
+  max-width: 100%;
 }
 
 /* The two Aggregate toggles sit side by side, centered on the search box (the toggle is as tall as an input) */
@@ -873,6 +897,7 @@ html.dark-mode .team-logo .team-logo-dark {
 
   .stats-controls .stats-filter-rows .stats-searchbar .stats-search {
     flex: 1 1 100%;
+    width: auto;
     max-width: none;
   }
 
@@ -1037,6 +1062,19 @@ html.dark-mode .team-logo .team-logo-dark {
 .dash-tip-goalie {
   display: block;
   font-weight: bold;
+}
+
+.dash-tip-list--columns {
+  column-count: 2;
+  column-gap: 1.5rem;
+}
+
+.dash-tip-list--columns .dash-tip-row {
+  break-inside: avoid;
+}
+
+.dash-tip:has(.dash-tip-list--columns) {
+  max-width: 30rem;
 }
 
 .dash-tip-row {
@@ -1252,7 +1290,7 @@ html.dark-mode .team-logo .team-logo-dark {
 .stats-filters .cmp-pickers {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.8rem 1.2rem;
+  gap: 1.2rem 2.5rem;
   margin: 0.2rem 0 0.8rem;
 }
 
@@ -1273,9 +1311,15 @@ html.dark-mode .team-logo .team-logo-dark {
   display: none;
 }
 
+/* The two header cards take the whole width of the panel; the stat rows under them stay in a centred column so the bars don't get stretched */
 .cmp-out {
+  margin: 0.5rem 0 0;
+}
+
+.cmp-out > .cmp-row {
   max-width: 56rem;
-  margin: 0.5rem auto 0;
+  margin-left: auto;
+  margin-right: auto;
 }
 
 .cmp-head {
@@ -1701,15 +1745,15 @@ html.dark-mode .team-logo .team-logo-dark {
   cursor: pointer;
 }
 
-/* The Columns button has the same caret as More Settings: down when closed, up when open */
+/* The Columns button has the same caret as Data Settings: down when closed, up when open */
 .stats-columns-button::after {
   font-size: 0.7em;
-  content: " \25B2";
+  content: " \25BC";
 }
 
 .stats-columns-button[aria-expanded="true"]::after {
   font-size: 0.7em;
-  content: " \25BC";
+  content: " \25B2";
 }
 
 .stats-columns-preset.is-active {
@@ -1910,8 +1954,9 @@ html.dark-mode .team-logo .team-logo-dark {
 /* The trends page's player search and team picker sit in the settings row like the tables' search */
 .stats-searchbar .trend-add,
 .stats-searchbar .trend-teams {
-  flex: 1 1 16rem;
-  max-width: 24rem;
+  flex: 0 1 var(--search-width);
+  width: var(--search-width);
+  max-width: 100%;
 }
 
 #trend-filters input[type="search"],
@@ -1921,8 +1966,13 @@ html.dark-mode .team-logo .team-logo-dark {
 
 /* Compare and Event Map: the people, team or entity picked sit in the settings row, each taking an equal share of it */
 .stats-searchbar .cmp-pickers {
-  flex: 1 1 30rem;
+  flex: 0 1 calc(2 * var(--search-width) + 2.5rem);
   margin: 0;
+}
+
+/* The space between the two boxes (the rule that gives the titles their 1px gap would otherwise shrink it too) */
+.stats-filters .stats-searchbar > .cmp-pickers {
+  gap: 1.2rem 2.5rem;
 }
 
 .stats-searchbar .stats-more-toggle,
@@ -1930,14 +1980,14 @@ html.dark-mode .team-logo .team-logo-dark {
   white-space: nowrap;
 }
 
-.stats-searchbar #shot-event-field:not([hidden]),
 .stats-searchbar #shot-team-field:not([hidden]),
 .stats-searchbar #shot-entity-field:not([hidden]) {
   display: flex;
-  flex: 1 1 12rem;
+  flex: 0 1 var(--search-width);
   flex-direction: column;
   gap: 0.15rem;
-  max-width: 18rem;
+  width: var(--search-width);
+  max-width: 100%;
 }
 
 /* The Aggregate title in the Team Settings section goes away with its toggle (Bios has no Aggregate Teams) */

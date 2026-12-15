@@ -21,7 +21,7 @@ from flask import Blueprint, Response, abort, current_app, jsonify, render_templ
 from stats_dashboard_project.database import (
     read_shots, shot_seasons, read_events, read_game_table, game_seasons, read_player_names, read_stats_range, read_team_meta,
     read_player_rows, read_team_rows, read_team_standings, read_bios, read_bio, read_bio_players, read_standings,
-    read_standings_range,
+    read_standings_range, read_line_player_info,
 )
 from stats_dashboard_project.queries import constants, query_functions
 from stats_dashboard_project.queries.constants import AWARDS, TEAM_COLORS, TEAM_NAMES
@@ -641,7 +641,8 @@ def build_stats_payload(kind, season, season_end, team_scope, position, situatio
     elif kind == 'lines':
         payload = query_functions.get_lines_table(
             read_stats_range('lines', season, season_end, situation), season, team_scope, line_type, situation, rate,
-            team_meta, min_gp, season_end=season_end, min_toi=min_toi, aggregate_seasons=aggregate_seasons)
+            team_meta, min_gp, season_end=season_end, min_toi=min_toi, aggregate_seasons=aggregate_seasons,
+            player_info=read_line_player_info(season, season_end))
     else:
         payload = query_functions.get_team_table(
             query_functions.add_team_wins(season_rows('team_stats'), read_standings_range(season, season_end)), season, team_scope, situation, rate,
@@ -806,7 +807,7 @@ def build_shot_entities(kind, season, season_end, line_type, min_toi):
     payload = query_functions.get_lines_table(
         read_stats_range('lines', season, season_end, constants.LINE_TYPE_SITUATIONS[line_type]), season, 'all', line_type,
         constants.LINE_TYPE_SITUATIONS[line_type], 'total', get_stats_team_meta(), 1, season_end=season_end, min_toi=min_toi,
-        aggregate_seasons=True)
+        aggregate_seasons=True, player_info=read_line_player_info(season, season_end))
     shots = read_shots(season, season_end)
     counts = shots[shots['situation'] == constants.LINE_TYPE_SITUATIONS[line_type]].groupby(['unit', 'team']).size().to_dict()
     return [{'id': '-'.join(str(i) for i in sorted(row['player_ids'])), 'name': row['line'], 'team': row['team'], 'n': row['toi'],

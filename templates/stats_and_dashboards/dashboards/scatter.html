@@ -41,7 +41,8 @@
       <div class="stats-filter-rows" id="dash-filter-rows">
         <div class="stats-searchbar">
           <div class="stats-search">
-            <input type="search" id="dash-search" name="q" autocomplete="off" aria-label="Highlight {{ 'Team' if kind == 'teams' else 'Line' if kind == 'lines' else 'Player' }}" placeholder="Highlight {{ 'Team' if kind == 'teams' else 'Line' if kind == 'lines' else 'Player' }}">
+            <label for="dash-search">Search a{{ ' Team' if kind == 'teams' else " Line" if kind == 'lines' else ' Goalie' if kind == 'goalies' else ' Skater' }} to Highlight</label>
+            <input type="search" id="dash-search" name="q" autocomplete="off">
           </div>
           <button type="button" class="stats-more-toggle" id="dash-more-toggle" aria-expanded="false" aria-controls="dash-more-filters">Data Settings</button>
           <button type="button" class="stats-reset-button" id="dash-reset-button">Reset Settings</button>

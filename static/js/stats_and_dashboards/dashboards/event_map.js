@@ -19,7 +19,8 @@
   // Changed settings (seasons, situation, line type, team) wait for the Submit Settings button before the map reloads
   const settingsSubmit = StatsSubmit.attach(form, document.getElementById("shot-submit-button"), () => refresh(false));
   const teamSelect = form.elements.team;
-  const entitySelect = form.elements.entity;   // who is mapped: a skater, a goalie or a line
+  const entitySelect = form.elements.entity;   // who is mapped when it is a line (skaters and goalies are found with the search box)
+  const searchInput = document.getElementById("shot-search");
   const situationSelect = form.elements.situation;
   const lineTypeSelect = form.elements.line_type;   // F and D (5v5 forward lines and defense pairs), PP and PK
   const sideInputs = form.querySelectorAll('input[name="side"]');
@@ -312,7 +313,7 @@
         const py = toPixelY(row[1], height);
         const isGoal = payload.event === "shots" && as === "Goal";
         const radius = isGoal ? radiusBase * 1.35 : radiusBase;
-        context.globalAlpha = isGoal ? 1 : 0.62;
+        context.globalAlpha = 0.7;   // see-through, so goals (and shots) in the same spot show up as a deeper colour
         context.beginPath();
         context.arc(px, py, radius, 0, Math.PI * 2);
         context.fill();
@@ -452,10 +453,18 @@
     const lines = k === "lines";
     field("shot-line-type-field").hidden = !lines;
     field("shot-situation-field").hidden = lines;
-    field("shot-event-field").hidden = k === "goalies";   // goalies only have the shots they faced
+    // Goalies only have the shots they faced, so the other events are greyed out for them
+    [...eventSelect.options].forEach(option => { option.disabled = k === "goalies" && option.value !== "shots"; });
+    if (k === "goalies") eventSelect.value = "shots";
     field("shot-side-field").hidden = !(k === "teams" && eventKey() === "shots");
-    field("shot-entity-field").hidden = k === "teams";
-    field("shot-entity-label").textContent = k === "goalies" ? "Goalie" : lines ? "Line" : "Skater";
+    // Skaters, goalies and lines are found by name (a line by any of its players); teams are picked from the team list
+    const byName = k !== "teams";
+    field("shot-search-field").hidden = !byName;
+    field("shot-team-field").hidden = byName;
+    field("shot-entity-field").hidden = true;
+    field("shot-entity-label").textContent = "Line";
+    searchInput.placeholder = "";
+    field("shot-search-label").textContent = k === "goalies" ? "Search a Goalie" : lines ? "Search a Line" : "Search a Skater";
     buildToggles();
   }
 
@@ -509,22 +518,18 @@
       if (own) teamSelect.value = own;
     }
     if (k === "teams") return;
-    const team = teamSelect.value;
-    // A line is of its team; a skater or goalie is listed under every team they played for
-    const list = entities.filter(e => (k === "lines" ? e.team === team : e.team.split("/").includes(team)));
-    // Skaters and goalies come in name order to find them by; lines stay with the most ice time first. Either way the map starts on whoever on
-    // the team has the most shots
-    const shown = k === "lines" ? list : [...list].sort((a, b) => a.name.localeCompare(b.name));
-    entitySelect.innerHTML = shown.map(e => `<option value="${e.id}">${e.name}</option>`).join("");
-    if (list.some(e => String(e.id) === String(entityId))) entitySelect.value = entityId;
-    else if (list.length) entitySelect.value = mostShots(list).id;
-    entityId = entitySelect.value || null;
+    // Anyone (or any line) in the range can be searched for; the map starts on whoever has the most shots
+    if (!entities.some(e => String(e.id) === String(entityId))) entityId = entities.length ? String(mostShots(entities).id) : null;
+    const current = entities.find(e => String(e.id) === String(entityId));
+    searchInput.value = current ? current.name : "";
+    // A line is of its team, which the shots are looked up with
+    if (k === "lines" && current) teamSelect.value = current.team;
   }
 
   function chosenEntity() {
     const k = kind();
     if (k === "teams") return teamSelect.value;
-    return entitySelect.value || null;
+    return entityId;
   }
 
   // Loading the shots
@@ -557,9 +562,11 @@
     const total = Object.keys(counts).filter(result => isVisible(result, visible)).reduce((sum, result) => sum + (counts[result] || 0), 0);
     // Only when nothing matches does a line above the rink say so (it no longer says how many there are)
     statusEl.textContent = "";
-    emptyEl.hidden = total > 0;
-    emptyEl.textContent = total > 0 ? "" : `No ${noun} match these filters`;
+    emptyEl.hidden = true;
+    emptyEl.textContent = "";
   }
+
+  let loadedOnce = false; // the first load has finished (until then an empty map just means the shots are still coming)
 
   async function loadShots() {
     const k = kind();
@@ -569,7 +576,7 @@
       payload = null;
       draw();
       emptyEl.hidden = true;
-      statusEl.textContent = k === "lines" ? "No lines match these filters" : "Pick who to map";
+      statusEl.textContent = !loadedOnce || k === "lines" ? "" : "Pick who to map";
       return;
     }
     if (pending) pending.abort();
@@ -606,6 +613,7 @@
       if (fromKind || !teamSelect.options.length) fillTeams(teamSelect.value);
       await loadEntities();
       fillEntities();
+      loadedOnce = true;
       await loadShots();
     } catch (error) {
       statusEl.textContent = "";
@@ -635,8 +643,25 @@
   syncControls();
   fillTeams(params.get("team") || "");
 
+  // Picking a name from the search box maps that skater or goalie at once
+  StatsSuggest.attach(searchInput, () => entities.map(e => e.name));
+  searchInput.addEventListener("focus", () => searchInput.select());
+  searchInput.addEventListener("input", () => {
+    const match = entities.find(e => normalize(e.name) === normalize(searchInput.value.trim()));
+    if (!match || String(match.id) === String(entityId)) return;
+    entityId = String(match.id);
+    if (kind() === "lines") teamSelect.value = match.team;   // a line is of its team
+    loadShots();
+  });
+  // Leaving the box without a name that matches puts back the name that is on the map
+  searchInput.addEventListener("blur", () => {
+    const current = entities.find(e => String(e.id) === String(entityId));
+    if (current && normalize(current.name) !== normalize(searchInput.value.trim())) searchInput.value = current.name;
+  });
+
   form.addEventListener("change", event => {
     const name = event.target.name;
+    if (event.target === searchInput) return;
     if (name === "result") { if (event.target.checked) turnedOff.delete(event.target.value); else turnedOff.add(event.target.value); describe(); draw(); writeUrl(); return; }
     if (name === "view") { describe(); draw(); writeUrl(); return; }
     if (name === "side") { loadShots(); return; }   // For / Against sits outside Data Settings, so it applies at once

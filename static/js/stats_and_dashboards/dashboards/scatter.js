@@ -59,7 +59,7 @@
   teamPicker.setScope(params.get("team_scope") || "all");
   if (params.has("q")) searchInput.value = params.get("q");
   // The highlight box suggests the names on the plot (the players on the lines, for lines)
-  StatsSuggest.attach(searchInput, () => KIND === "lines" ? points.flatMap(p => p.name.split(" / ")) : points.map(p => p.name));
+  StatsSuggest.attach(searchInput, () => KIND === "lines" ? points.flatMap(p => p.name.split(" - ")) : points.map(p => p.name));
   let wantedX = params.get("x") || plotEl.dataset.defaultX;
   let wantedY = params.get("y") || plotEl.dataset.defaultY;
 
@@ -221,6 +221,7 @@
   const logoUrl = team => `/static/assets/team_logos/${team}_${isDark() ? "dark" : "light"}.svg`;
   let geometry = null;
 
+  let loadedOnce = false; // the first load has finished (until then an empty plot just means the data is still coming)
   function draw() {
     const width = plotEl.clientWidth;
     const height = Math.max(420, Math.min(720, Math.round(window.innerHeight * 0.72)));
@@ -230,8 +231,8 @@
     svg.innerHTML = "";
     layer.innerHTML = "";
     hideTip();
-    empty.hidden = points.length > 0;
-    if (!points.length) { empty.textContent = `No ${NOUN} match these filters`; return; }
+    empty.hidden = true;
+    if (!points.length) return;
 
     const xo = optionFor(xSelect.value);
     const yo = optionFor(ySelect.value);
@@ -422,7 +423,7 @@
 
   function describe() {
     applyHighlight();
-    statusEl.textContent = points.length ? "" : `No ${NOUN} match these filters`;
+    statusEl.textContent = "";
   }
 
   let loading = false; // whether the newest request is still loading
@@ -446,6 +447,7 @@
       wantedY = ySelect.value && optionFor(ySelect.value) ? ySelect.value : wantedY;
       buildOptions();
       buildPoints();
+      loadedOnce = true;
       draw();
       describe();
       writeUrl();
@@ -465,9 +467,9 @@
     writeUrl();
   }
 
-  // The axis choices are Data Settings too, so they wait for Submit Settings
-  xSelect.addEventListener("change", () => settingsSubmit.mark());
-  ySelect.addEventListener("change", () => settingsSubmit.mark());
+  // The axis choices redraw the plot at once: every stat type is already loaded, so no new request is needed
+  xSelect.addEventListener("change", () => { wantedX = xSelect.value; replot(); });
+  ySelect.addEventListener("change", () => { wantedY = ySelect.value; replot(); });
   form.addEventListener("change", event => {
     const name = event.target.name;
     if (name === "x" || name === "y" || name === "q" || name === "team_display") return;
@@ -476,8 +478,8 @@
       SeasonRange.fit(seasonStart, seasonEnd);
       updateTeamRange();
     }
-    // The team choice applies at once; the Data Settings wait for Submit Settings
-    if (name === "team_scope" || name === "line_type") { load(); return; }
+    // The teams, Aggregate Teams and the line type sit outside Data Settings, so they apply at once; the Data Settings wait for Submit Settings
+    if (name === "team_scope" || name === "aggregate_teams" || name === "line_type") { load(); return; }
     settingsSubmit.mark();
   });
   form.addEventListener("input", event => {

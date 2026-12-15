@@ -49,8 +49,9 @@
         <div class="cmp-pickers" role="group" aria-label="Who to compare">
           {% for side, label in [('a', 'First'), ('b', 'Second')] %}
           <div class="cmp-picker cmp-picker--{{ side }}" id="cmp-picker-{{ side }}">
-            <span class="stats-filter-label" id="cmp-label-{{ side }}">{{ label }} <span class="cmp-picker-kind">Player</span></span>
+            <span class="stats-filter-label" id="cmp-label-{{ side }}"><span class="cmp-picker-kind">Search a Skater ({{ label }})</span></span>
             <div class="cmp-picker-fields">
+              <div class="trend-add-box cmp-search" id="cmp-search-box-{{ side }}" hidden><input type="search" id="cmp-search-{{ side }}" autocomplete="off"  aria-labelledby="cmp-label-{{ side }}"></div>
               <select class="cmp-team" id="cmp-team-{{ side }}" aria-label="{{ label }}'s team"></select>
               <select class="cmp-line" id="cmp-line-{{ side }}" aria-labelledby="cmp-label-{{ side }}"></select>
             </div>

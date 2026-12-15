@@ -365,10 +365,10 @@
             const wrapper = document.createElement("span");
             wrapper.style.whiteSpace = "normal";
             if (stacked) wrapper.style.display = "inline-block";
-            const names = cell.getValue().split(" / ");
+            const names = cell.getValue().split(" - ");
             const ids = cell.getData().player_ids || [];
             names.forEach((name, i) => {
-              if (i) wrapper.appendChild(stacked ? document.createElement("br") : document.createTextNode(" / "));
+              if (i) wrapper.appendChild(stacked ? document.createElement("br") : document.createTextNode(" - "));
               const link = document.createElement("a");
               link.href = `/stats/${linePlayerPage}/${ids[i]}`;
               link.textContent = name;
@@ -465,7 +465,7 @@
         row.team = fullTeamNames(row.team);
       });
       // The names the search box suggests: the players on the lines page, otherwise the rows' own names
-      suggestNames = SEARCH_FIELD === "line" ? payload.rows.flatMap(row => row.line.split(" / ")) : payload.rows.map(row => row[SEARCH_FIELD]);
+      suggestNames = SEARCH_FIELD === "line" ? payload.rows.flatMap(row => row.line.split(" - ")) : payload.rows.map(row => row[SEARCH_FIELD]);
 
       const rate = payload.meta.rate;
       lastColumns = payload.columns;
@@ -489,7 +489,7 @@
           columns: buildColumns(payload.columns, rate),
           layout: "fitData",
           height: "70vh",
-          placeholder: `No ${NOUN} match these filters`,
+          placeholder: "",
           initialSort: [{ column: defaultSort, dir: defaultDir }],
         });
         // Rows can fail to paint when the table is built before the page finishes laying out
@@ -584,8 +584,8 @@
       if (gameRange.value !== "all" && !(gameRange.value === "last" ? form.elements.last_n.value : form.elements.date_from.value || form.elements.date_to.value)) return;
     }
     if (event.target.name === "line_type") syncStrength();
-    // The team choice applies at once; the Data Settings wait for Submit Settings
-    if (event.target.name === "team_scope" || event.target.name === "stat_type" || event.target.name === "line_type") { load(); return; }
+    // Everything outside Data Settings (the teams and Aggregate Teams, the stat type and the line type) applies at once; the Data Settings wait for Submit Settings
+    if (["team_scope", "aggregate_teams", "stat_type", "line_type"].includes(event.target.name)) { load(); return; }
     settingsSubmit.mark();
   });
 
