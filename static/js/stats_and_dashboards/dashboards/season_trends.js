@@ -127,7 +127,7 @@
     { id: "dzs_pct", label: "Defensive Zone Start Percentage", kind: "share", a: "dz_starts", b: "oz_starts", c: "nz_starts" },
   ];
   const TEAM_STATS = [
-    { id: "points", label: "Standing Points", kind: "sum", a: "points", individual: true },
+    { id: "points", label: "Standings Points", kind: "sum", a: "points", individual: true },
     { id: "point_pct", label: "Points Percentage", kind: "ratio", a: "points", b: "points_possible", individual: true },
     { id: "win", label: "Wins", kind: "sum", a: "win", individual: true },
     { id: "loss", label: "Regulation Losses", kind: "sum", a: "loss", individual: true },
