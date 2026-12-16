@@ -29,7 +29,7 @@
   const teamsList = field("trend-teams-list");
   const checked = inputs => [...inputs].find(input => input.checked).value;
   const setChecked = (inputs, value) => inputs.forEach(input => { input.checked = input.value === value; });
-  const MAX_LINES = 5;   // the most players or goalies you can put on the chart (teams have no limit)
+  const MAX_LINES = 10;   // the most players or goalies you can put on the chart (teams have no limit)
   const maxLines = () => (kind() === "teams" ? Infinity : MAX_LINES);
   // The stat the chart starts with for each kind
   const DEFAULT_STAT = { skaters: "points", goalies: "wins", teams: "points" };
