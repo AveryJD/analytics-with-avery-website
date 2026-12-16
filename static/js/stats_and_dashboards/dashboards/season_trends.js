@@ -449,7 +449,7 @@
 
   function renderChips() {
     syncAdd();
-    chipsEl.replaceChildren(...chosen.map(id => {
+    chipsEl.replaceChildren(...chosen.map((id, i) => {
       const entity = entities.find(e => String(e.id) === String(id));
       const chip = document.createElement("span");
       chip.className = "trend-chip";
@@ -457,9 +457,28 @@
       dot.setAttribute("class", "trend-chip-sample");
       dot.setAttribute("viewBox", "0 0 26 8");
       dot.setAttribute("aria-hidden", "true");
+      // The same glow as on the chart: the line a little wider and blurred in the glow colour, under the line
+      const glowId = `trend-chip-glow-${i}`;
+      const defs = document.createElementNS(SVG_NS, "defs");
+      const blur = document.createElementNS(SVG_NS, "filter");
+      Object.entries({ id: glowId, filterUnits: "userSpaceOnUse", x: -10, y: -10, width: 46, height: 28 }).forEach(([k, v]) => blur.setAttribute(k, v));
+      const gaussian = document.createElementNS(SVG_NS, "feGaussianBlur");
+      gaussian.setAttribute("stdDeviation", 2.7);
+      blur.appendChild(gaussian);
+      defs.appendChild(blur);
+      const glow = document.createElementNS(SVG_NS, "line");
+      Object.entries({ x1: 1, y1: 4, x2: 25, y2: 4, stroke: glowOfId(id), "stroke-width": 4.6, "stroke-linecap": "round", opacity: 0.25, filter: `url(#${glowId})` }).forEach(([k, v]) => glow.setAttribute(k, v));
+      dot.append(defs, glow);
       const sample = document.createElementNS(SVG_NS, "line");
       Object.entries({ x1: 1, y1: 4, x2: 25, y2: 4, stroke: colorOf(id), "stroke-width": 2.6, "stroke-linecap": "round" }).forEach(([k, v]) => sample.setAttribute(k, v));
       dot.appendChild(sample);
+      // The name comes first, then the line with the team's logo on its end, as on the chart
+      const team = (entity && entity.team ? String(entity.team) : kind() === "teams" ? String(id) : "").split("/").pop();
+      const logo = document.createElement("img");
+      logo.className = "trend-chip-logo";
+      logo.alt = "";
+      if (team) logo.src = `/static/assets/team_logos/${team}_${document.documentElement.classList.contains("dark-mode") ? "dark" : "light"}.svg`;
+      else logo.hidden = true;
       const name = document.createElement("span");
       name.textContent = entity ? entity.name : id;
       const remove = document.createElement("button");
@@ -472,7 +491,7 @@
         assignColors();
         update(true);
       });
-      chip.append(dot, name, remove);
+      chip.append(name, dot, logo, remove);
       return chip;
     }));
   }

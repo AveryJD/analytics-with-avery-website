@@ -1230,7 +1230,7 @@ html.dark-mode .team-logo .team-logo-dark {
 
 .suggest-list {
   position: absolute;
-  z-index: 20;
+  z-index: 50;   /* over a chart's or table's loading veil and spinner (29 and 30) */
   top: 100%;
   left: 0;
   right: 0;
@@ -1583,7 +1583,7 @@ html.dark-mode .team-logo .team-logo-dark {
 
 .trend-teams-list {
   position: absolute;
-  z-index: 20;
+  z-index: 50;
   top: 100%;
   left: 0;
   right: 0;
@@ -1708,9 +1708,18 @@ html.dark-mode .team-logo .team-logo-dark {
 }
 
 .trend-chip .trend-chip-sample {
-  width: 1.6rem;
+  width: 1.4rem;
   height: 0.5rem;
   flex: none;
+  overflow: visible;
+}
+
+/* The logo is centred on the end of the line, as on the chart */
+.trend-chip .trend-chip-logo {
+  width: 1.7rem;
+  height: 1.7rem;
+  flex: none;
+  margin: -0.3rem -0.7rem -0.3rem -1.31rem;   /* the line is shorter and the logo takes no extra room, so the pill is the size it was before the logos */
 }
 
 /* The Columns button over the stats tables, and its panel of presets and checkboxes */
