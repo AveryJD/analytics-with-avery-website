@@ -38,7 +38,7 @@
     const start = chosenText(`${page.prefix}-season`);
     const end = chosenText(`${page.prefix}-season-end`);
     const seasons = end && end !== start ? `${start} to ${end}` : start;
-    return [page.first?.(), chosenText(`${page.prefix}-situation`), chosenText(`${page.prefix}-position`), page.minimum?.(), seasons]
+    return [page.first?.(), chosenText(`${page.prefix}-situation`), chosenText(`${page.prefix}-position`).replace("All Skaters", "All Skater Positions"), page.minimum?.(), seasons]
       .filter(Boolean).join(" · ");
   }
 
