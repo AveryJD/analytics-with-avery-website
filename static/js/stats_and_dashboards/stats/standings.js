@@ -74,7 +74,7 @@
 
   // Formatting
   function formatCell(column, value) {
-    if (value === null || value === undefined || value === "") return "–";
+    if (value === null || value === undefined || value === "") return "-";
     if (column.kind === "pct") return value.toFixed(3).replace(/^0/, ""); // .634
     if (column.kind === "diff") return value > 0 ? `+${value}` : String(value);
     if (column.kind === "count") return value.toLocaleString();
@@ -116,7 +116,7 @@
       if (logosOnly) definition.hozAlign = "center";
       definition.formatter = cell => {
         const value = cell.getValue();
-        if (!value) return "–";
+        if (!value) return "-";
         const link = document.createElement("a");
         link.className = "team-link";
         link.href = `/stats/team/${value}`;
@@ -156,7 +156,7 @@
     if (statsLink) statsLink.href = `/stats/teams?season=${form.elements.season.value}&season_end=${form.elements.season.value}`;
 
     if (pendingRequest) pendingRequest.abort();
-    pendingRequest = new AbortController();
+    const request = pendingRequest = new AbortController();
     statusEl.textContent = "";
     tableEl.classList.add("is-loading");
 
@@ -203,7 +203,8 @@
       if (error.name === "AbortError") return;
       statusEl.textContent = ""; // failures show nothing
     } finally {
-      tableEl.classList.remove("is-loading");
+      // Only the newest request takes the spinner away
+      if (pendingRequest === request) tableEl.classList.remove("is-loading");
     }
   }
 

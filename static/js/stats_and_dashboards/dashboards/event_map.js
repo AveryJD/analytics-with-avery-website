@@ -17,7 +17,7 @@
   const seasonStart = form.elements.season;
   const seasonEnd = form.elements.season_end;
   // Changed settings (seasons, situation, line type, team) wait for the Submit Settings button before the map reloads
-  const settingsSubmit = StatsSubmit.attach(form, document.getElementById("shot-submit-button"), () => refresh(false));
+  const settingsSubmit = StatsSubmit.attach(form, document.getElementById("shot-submit-button"), () => { commit(); fillTeams(teamSelect.value); refresh(false); });
   const teamSelect = form.elements.team;
   const entitySelect = form.elements.entity;   // who is mapped when it is a line (skaters and goalies are found with the search box)
   const searchInput = document.getElementById("shot-search");
@@ -62,6 +62,8 @@
   let entityId = null;     // the skater, goalie or line chosen
   let payload = null;      // the shots on screen
   let pending = null;
+  let fetching = false;   // the newest shots request is still on its way
+  let refreshes = 0;
   let debounce = null;
   let screen = [];         // each drawn shot's pixel position, for hovering
   let grid = new Map();
@@ -158,7 +160,9 @@
     addArrow("line", { x1: -40, y1: 49, x2: -14, y2: 49, stroke: "var(--text-main)", "stroke-width": 0.7 });
     addArrow("line", { x1: 14, y1: 49, x2: 36, y2: 49, stroke: "var(--text-main)", "stroke-width": 0.7 });
     addArrow("polygon", { points: "41,49 35,46 35,52", fill: "var(--text-main)" });
-    add("text", { x: 0, y: 50.5, "text-anchor": "middle", fill: "var(--text-main)", "font-size": 4.6, "font-weight": 700 }, "Attacking");
+    // Written ten times larger and scaled back down: Save Image's library rounds font sizes down to whole numbers, which would
+    // shrink a 4.6 unit word, and this way the page never has to be changed for the picture
+    add("text", { transform: "translate(0 50.5) scale(0.1)", "text-anchor": "middle", fill: "var(--text-main)", "font-size": 46, "font-weight": 700 }, "Attacking");
     arrowLabelEl = note.lastChild;
   }
 
@@ -285,6 +289,7 @@
     if (shown().has("Block")) notes.push("Blocked shots are placed where they were blocked.");
     noteEl.textContent = notes.join(" ");
     hideTip();
+    plotEl.classList.toggle("is-empty", !payload);   // nothing to save until someone's events have arrived
     if (!payload) return;
 
     const visible = shown();
@@ -425,9 +430,13 @@
     if (slot < 0) hideTip(); else { hovered = slot; showTip(slot, event); }
   });
 
+  // The Data Settings the map is drawn with: they are read from the panel when the page opens and on Submit Settings, so changes wait
+  let applied = {};
+  const commit = () => { applied = { season: seasonStart.value, seasonEnd: seasonEnd.value, situation: situationSelect.value }; };
+
   // Filters
   function teamsInRange() {
-    const inRange = Object.keys(config.scopes).filter(s => s >= seasonStart.value && s <= seasonEnd.value);
+    const inRange = Object.keys(config.scopes).filter(s => s >= applied.season && s <= applied.seasonEnd);
     return [...new Set(inRange.flatMap(s => config.scopes[s].teams))]
       .map(t => ({ t, name: config.team_names[t] || t }))
       .sort((a, b) => a.name.localeCompare(b.name));
@@ -497,9 +506,9 @@
   // Who can be mapped
   async function loadEntities() {
     const k = kind();
-    const key = [k, seasonStart.value, seasonEnd.value, k === "lines" ? lineType() : ""].join("|");
+    const key = [k, applied.season, applied.seasonEnd, k === "lines" ? lineType() : ""].join("|");
     if (key === entityKey) return;
-    const query = new URLSearchParams({ kind: k, season: seasonStart.value, season_end: seasonEnd.value, line_type: lineType(), min_toi: 10 });
+    const query = new URLSearchParams({ kind: k, season: applied.season, season_end: applied.seasonEnd, line_type: lineType(), min_toi: 10 });
     const response = await fetch(`/api/shot-map/entities?${query}`);
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Could not load the list");
@@ -532,13 +541,29 @@
     return entityId;
   }
 
+  // The two title lines Save Image writes over the map: who it is of, then the event, situation and seasons
+  function imageTitle() {
+    const k = kind();
+    const text = select => (select.selectedIndex >= 0 ? select.options[select.selectedIndex].text.trim() : "");
+    const who = k === "teams" ? text(teamSelect) : (entities.find(e => String(e.id) === String(entityId)) || {}).name || "";
+    let event = text(eventSelect);
+    if (eventKey() === "shots" && k === "teams") event = sideOf() === "against" ? "Shots Against" : "Shots For";
+    if (k === "goalies") event = "Shots Against";   // a goalie's map is of the shots they faced
+    // A line's situation comes with its line type
+    const labelOf = (select, value) => ([...select.options].find(o => o.value === value) || {}).textContent?.trim() || "";
+    const situation = k === "lines" ? { PP: "5v4", PK: "4v5" }[lineType()] || "5v5" : labelOf(situationSelect, applied.situation);
+    const start = labelOf(seasonStart, applied.season);
+    const end = labelOf(seasonEnd, applied.seasonEnd);
+    return { title: who, subtitle: [event, situation, end && end !== start ? `${start} to ${end}` : start].filter(Boolean).join(" · ") };
+  }
+
   // Loading the shots
   function writeUrl() {
-    const shown = new URLSearchParams({ season: seasonStart.value, season_end: seasonEnd.value });
+    const shown = new URLSearchParams({ season: applied.season, season_end: applied.seasonEnd });
     if (teamSelect.value) shown.set("team", teamSelect.value);
     if (entityId !== null && kind() !== "teams") shown.set("entity", entityId);
     if (kind() === "lines") shown.set("line_type", lineType());
-    else shown.set("situation", situationSelect.value);
+    else shown.set("situation", applied.situation);
     if (sideOf() !== "for") shown.set("side", sideOf());
     if (checked(viewInputs) === "heat") shown.set("view", "heat");
     if (eventKey() !== "shots") shown.set("event", eventKey());
@@ -573,6 +598,9 @@
     entityId = chosenEntity();
     writeUrl();
     if (entityId === null || entityId === "") {
+      if (pending) pending.abort();
+      pending = null;
+      fetching = false;
       payload = null;
       draw();
       emptyEl.hidden = true;
@@ -580,19 +608,22 @@
       return;
     }
     if (pending) pending.abort();
-    pending = new AbortController();
+    const request = pending = new AbortController();
     emptyEl.hidden = true;
     statusEl.textContent = "";
     plotEl.classList.add("is-loading");
+    fetching = true;
+    const heading = imageTitle();   // as asked for now: the settings can change before Submit Settings reloads the map
     try {
-      const query = new URLSearchParams({ kind: k, entity: entityId, season: seasonStart.value, season_end: seasonEnd.value, event: eventKey() });
+      const query = new URLSearchParams({ kind: k, entity: entityId, season: applied.season, season_end: applied.seasonEnd, event: eventKey() });
       if (k === "lines") { query.set("line_type", lineType()); query.set("team", teamSelect.value); }
-      else query.set("situation", situationSelect.value);
+      else query.set("situation", applied.situation);
       if (k === "teams") query.set("side", sideOf());
       const response = await fetch(`/api/event-map?${query}`, { signal: pending.signal });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Request failed");
       payload = data;
+      Object.assign(plotEl.dataset, heading);
       describe();
       draw();
     } catch (error) {
@@ -600,13 +631,14 @@
       emptyEl.hidden = true;
       statusEl.textContent = "";
     } finally {
-      plotEl.classList.remove("is-loading");
+      // Only the newest request takes the spinner away
+      if (pending === request) { fetching = false; plotEl.classList.remove("is-loading"); }
     }
   }
 
   // Everything that changes who is mapped reloads the list first, then the shots
   async function refresh(fromKind) {
-    settingsSubmit.clear();
+    const mine = ++refreshes;
     plotEl.classList.add("is-loading");
     try {
       syncControls();
@@ -618,7 +650,8 @@
     } catch (error) {
       statusEl.textContent = "";
     } finally {
-      plotEl.classList.remove("is-loading");
+      // A newer change, or shots still on their way, keeps the spinner (and Save Image off)
+      if (mine === refreshes && !fetching) plotEl.classList.remove("is-loading");
     }
   }
 
@@ -641,6 +674,7 @@
   if (params.has("entity")) entityId = params.get("entity");
   teamPicked = params.has("team");
   syncControls();
+  commit();
   fillTeams(params.get("team") || "");
 
   // Picking a name from the search box maps that skater or goalie at once
@@ -667,12 +701,11 @@
     if (name === "side") { loadShots(); return; }   // For / Against sits outside Data Settings, so it applies at once
     if (name === "event") { syncControls(); loadShots(); return; }
     if (name === "entity") { entityId = entitySelect.value; loadShots(); return; }
-    if (name === "kind") { entityId = null; teamPicked = false; refresh(true); return; }
+    if (name === "kind") { entityId = null; teamPicked = false; settingsSubmit.clear(); commit(); refresh(true); return; }
     if (name === "team") teamPicked = true;
     if (name === "season" || name === "season_end") {
       if (seasonEnd.value < seasonStart.value) { if (name === "season") seasonEnd.value = seasonStart.value; else seasonStart.value = seasonEnd.value; }
       SeasonRange.fit(seasonStart, seasonEnd);
-      fillTeams(teamSelect.value);
     }
     if (name === "line_type") entityId = null;
     // The team and line type sit outside Data Settings, so they apply at once

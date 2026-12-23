@@ -101,7 +101,7 @@
     // The career row under the table (the server sums the seasons, so shares and rates are worked out from the sums)
     if (totals) {
       definition.bottomCalc = () => totals[column.field];
-      definition.bottomCalcFormatter = cell => cell.getValue() == null ? "–" : StatsFormat.formatStat(column, cell.getValue(), rate);
+      definition.bottomCalcFormatter = cell => cell.getValue() == null ? "-" : StatsFormat.formatStat(column, cell.getValue(), rate);
       // Wide enough for the bold total
       definition.minWidth = String(StatsFormat.formatStat(column, totals[column.field], rate)).length * 9 + 22;
     }
@@ -110,7 +110,7 @@
 
   const teamColumn = () => ({
     title: "Team", field: "team", sorter: "string", hozAlign: "center", minWidth: 100,
-    formatter: cell => cell.getValue() ? StatsTeams.logos(cell.getValue(), teamNames, true) : "–",
+    formatter: cell => cell.getValue() ? StatsTeams.logos(cell.getValue(), teamNames, true) : "-",
   });
 
   // All-seasons table: the season (kept on screen while scrolling), the team's logos, then the stats
@@ -151,7 +151,7 @@
     const picker = makePicker("standings", () => { if (payload) view.show(definitions(), payload.rows); });
 
     function formatStanding(column, value) {
-      if (value === null || value === undefined || value === "") return "–";
+      if (value === null || value === undefined || value === "") return "-";
       if (column.kind === "ratio") return value.toFixed(3).replace(/^0/, "");
       if (column.kind === "diff") return value > 0 ? `+${value}` : String(value);
       return String(value);

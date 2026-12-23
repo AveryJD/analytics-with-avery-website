@@ -950,7 +950,7 @@ html.dark-mode .team-logo .team-logo-dark {
   position: absolute;
   z-index: 6;
   font-family: var(--font-main);
-  font-size: 0.85rem;
+  font-size: 14px;   /* a whole number, as Save Image rounds sizes down */
   font-weight: bold;
   padding: 0.35rem 0.6rem;
   border: var(--border);
@@ -1004,6 +1004,59 @@ html.dark-mode .team-logo .team-logo-dark {
 .dash-point.is-hovered {
   z-index: 5;
   filter: drop-shadow(0 0 4px var(--primary-blue)) drop-shadow(0 0 1px var(--primary-blue));
+}
+
+/* Two settings that stay side by side */
+.stats-filter-row > .stats-filter-pair {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+}
+
+/* The class is repeated to outrank the panel's 1px gap between a label and its control */
+.stats-filter-row > .stats-filter-pair.stats-filter-pair.stats-filter-pair {
+  column-gap: 1.5rem;
+}
+
+/* Save Image and Download CSV wait for the dashboard or table to finish loading */
+.stats-download:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* A player's initials over their logo, outlined in the page color so it reads on any logo */
+.dash-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  pointer-events: none;
+  white-space: nowrap;
+  font-size: max(7px, calc(var(--dash-logo, 24px) * 0.25));
+  font-weight: bold;
+  line-height: 1;
+  color: var(--text-main);
+  text-shadow: -1px -1px 0 var(--bg-page), 1px -1px 0 var(--bg-page), -1px 1px 0 var(--bg-page), 1px 1px 0 var(--bg-page), 0 0 3px var(--bg-page);
+}
+
+/* A searched player's label stays over their logo, which is raised above the others */
+.dash-label.is-match {
+  z-index: 5;
+}
+
+.dash-points.has-search .dash-label:not(.is-match) {
+  opacity: 0.12;
+}
+
+.trend-end-label {
+  pointer-events: none;
+  font-size: 9px;
+  font-weight: bold;
+  fill: var(--text-main);
+  stroke: var(--bg-page);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  paint-order: stroke;
 }
 
 .dash-point-text {
@@ -1203,6 +1256,45 @@ html.dark-mode .team-logo .team-logo-dark {
   align-items: center;
   gap: 0.4rem 1.2rem;
   margin: 0.2rem 0 0.8rem;
+}
+
+/* Show on the left and View on the right of one row; View drops under Show, still on the right, when they don't fit */
+.stats-filters > div.shot-options {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  column-gap: 1.5rem;
+}
+
+/* Each title sits on the row above its choices, like the other settings */
+.shot-panel .stats-filters .shot-options .shot-results,
+.shot-panel .stats-filters #shot-view-field {
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: 1px;
+}
+
+.shot-panel .stats-filters #shot-view-field {
+  margin: 0.2rem 0 0.3rem auto;
+}
+
+/* The same row height as the toggles in Data Settings, so the choices sit as close under their titles */
+.shot-panel .stats-filters .shot-options .stats-toggle,
+.shot-panel .stats-filters .shot-options .stats-toggle-option {
+  min-height: 1.15rem;
+}
+
+#shot-view-field .stats-filter-label {
+  color: var(--text-muted);
+}
+
+#shot-view-field .stats-toggle {
+  flex-direction: row;
+  column-gap: 1.2rem;
 }
 
 .shot-result-toggles {
@@ -1442,7 +1534,7 @@ html.dark-mode .team-logo .team-logo-dark {
 }
 
 /* Season Trends: the add box (or the teams dropdown) shares a row with Data and Reset Settings at its right end, and the chosen lines sit
-   on their own row under it (teams have no chips) */
+   on their own row right above the chart, under the settings */
 .trend-searchbar {
   flex-wrap: wrap;
   align-items: center;
@@ -1452,17 +1544,14 @@ html.dark-mode .team-logo .team-logo-dark {
   display: none !important;
 }
 
-.stats-filters .trend-searchbar .trend-chips {
+.trend-chips {
   display: flex;
-  flex-direction: row;
   flex-wrap: wrap;
-  flex: 1 1 100%;
   gap: 0.4rem 0.5rem;
-  min-height: 0;
-  margin: 0;
+  margin-bottom: 0.75rem;
 }
 
-.stats-filters .trend-searchbar .trend-chips:empty {
+.trend-chips:empty {
   display: none;
 }
 
@@ -1485,6 +1574,20 @@ html.dark-mode .team-logo .team-logo-dark {
   border-radius: 999px;
   background-color: var(--bg-page);
   font-size: 0.88rem;
+}
+
+/* Pills can be dragged into a new order (a finger on a pill moves it rather than scrolling the page) */
+.trend-chip.is-movable {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.trend-chip.is-dragging {
+  cursor: grabbing;
+  border-color: var(--text-main);
+  opacity: 0.7;
 }
 
 .trend-chip i {
@@ -1530,10 +1633,10 @@ html.dark-mode .team-logo .team-logo-dark {
   overflow: visible;
 }
 
+/* The same size and weight as the stat menu that titles the Y axis. Its size (14) is set in season_trends.js, so none is given here */
 .trend-axis-title {
   fill: var(--text-main);
-  font-size: 12px;
-  font-weight: 600;
+  font-weight: bold;
 }
 
 .trend-guide {
@@ -2403,4 +2506,9 @@ html.dark-mode .team-logo .team-logo-dark {
    and Venue (not a title spacing), so it keeps its own gap */
 .stats-filters .stats-filter-row > .stats-game-filters {
   gap: 0.75rem 1.25rem;
+}
+
+/* Save Image's copy of a chart: much bigger axis numbers (a whole number, as the image library rounds sizes down) */
+.is-saving .dash-tick {
+  font-size: 18px;
 }

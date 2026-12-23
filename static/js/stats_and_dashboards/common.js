@@ -759,6 +759,56 @@ const StatsTeamPicker = (function () {
   return { create };
 })();
 
+// The initials and jersey numbers written over a player's logo on the charts, as picked under Show in Data Settings
+const StatsLabels = (function () {
+  const loaded = {};
+
+  /** Jersey numbers by player id; lines are made of skaters. Without them only initials can be shown. */
+  function load(kind) {
+    const who = kind === "goalies" ? "goalies" : "skaters";
+    if (!loaded[who]) {
+      loaded[who] = fetch(`/api/jersey-numbers/${who}`)
+        .then(response => response.ok ? response.json() : Promise.reject(new Error("No jersey numbers")))
+        .catch(() => { delete loaded[who]; return {}; });
+    }
+    return loaded[who];
+  }
+
+  const initials = name => String(name).split(/\s+/).filter(Boolean).map(word => word[0].toUpperCase()).join("");
+  /** What is ticked under Show, as {initials, numbers}. */
+  const choice = form => ({
+    initials: Boolean(form.elements.label_initials && form.elements.label_initials.checked),
+    numbers: Boolean(form.elements.label_numbers && form.elements.label_numbers.checked),
+  });
+
+  /**
+   * The label for a player (CM97) or a line (CM97-LD29-VP92), or "" for none.
+   * @param names the players' names, in the same order as their ids
+   */
+  function text(show, names, ids, numbers) {
+    const parts = names.map((name, i) =>
+      (show.initials ? initials(name) : "") + (show.numbers ? numbers[ids[i]] ?? "" : ""));
+    if (!parts.some(Boolean)) return "";
+    return parts.map(part => part || "?").join("-");   // a missing number keeps its place in a line
+  }
+
+  // The choice is kept in the address as labels=initials, numbers or both (no labels is the default and is left out)
+  function save(show, query) {
+    const first = show.initials;
+    const second = show.numbers;
+    if (first || second) query.set("labels", first && second ? "both" : first ? "initials" : "numbers");
+  }
+
+  function restore(form, query) {
+    const choice = query.get("labels");
+    if (!form.elements.label_initials || !["initials", "numbers", "both"].includes(choice)) return;
+    form.elements.label_initials.checked = choice !== "numbers";
+    form.elements.label_numbers.checked = choice !== "initials";
+  }
+
+  return { load, choice, text, save, restore };
+})();
+
 // CSV download for the stats tables: a button under the table saves what the table is showing
 // Each page says how to read its table (headings, rows, file name); this file builds and saves the CSV.
 const StatsDownload = (function () {
@@ -800,7 +850,12 @@ const StatsDownload = (function () {
     button.type = "button";
     button.className = "stats-download";
     button.textContent = "Download CSV";
-        button.addEventListener("click", () => {
+    // Off while the table is loading (its spinner is up), so a half-loaded or out-of-date table is never saved
+    const update = () => { button.disabled = tableEl.classList.contains("is-loading"); };
+    new MutationObserver(update).observe(tableEl, { attributes: true, attributeFilter: ["class"] });
+    update();
+    button.addEventListener("click", () => {
+      if (tableEl.classList.contains("is-loading")) return;
       const data = read();
       if (data && data.rows.length) save(data.headers, data.rows, data.filename);
     });
@@ -819,18 +874,18 @@ const StatsDownload = (function () {
 const StatsFormat = (function () {
   // A value that rounds to zero shows as 0 (never -0.00)
   const formatNumber = (value, digits) =>
-    value === null || value === undefined ? "–" : (Math.abs(value) < 0.5 * 10 ** -digits ? 0 : value).toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    value === null || value === undefined ? "-" : (Math.abs(value) < 0.5 * 10 ** -digits ? 0 : value).toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
   // Time on ice is stored in minutes and shown as MM:SS (totals can run past 1,000 minutes, so the minutes get commas)
   const formatTime = minutes => {
-    if (minutes === null || minutes === undefined) return "–";
+    if (minutes === null || minutes === undefined) return "-";
     const totalSeconds = Math.round(minutes * 60);
     return `${Math.floor(totalSeconds / 60).toLocaleString()}:${String(totalSeconds % 60).padStart(2, "0")}`;
   };
 
   // A stat in its own format, the same on every page: column is the server's {field, kind} and rate is the rate on screen
   const formatStat = (column, value, rate) => {
-    if (value === null || value === undefined) return "–";
+    if (value === null || value === undefined) return "-";
     // GAR and WAR values are small, so rates need more decimals than other stats
     if (column.field === "gar" || column.field.startsWith("war")) return formatNumber(value, rate === "total" ? 2 : 3);
     // Relative shares show their direction (a value that rounds to zero has none)

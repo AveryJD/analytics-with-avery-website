@@ -256,7 +256,7 @@
       const value = (side, source) => {
         const el = document.createElement("span");
         el.className = `cmp-val cmp-val--${side}${lead === side ? " is-better" : ""}`;
-        el.textContent = source ? StatsFormat.formatStat(column, source[column.field], rate) : "–";
+        el.textContent = source ? StatsFormat.formatStat(column, source[column.field], rate) : "-";
         return el;
       };
       const middle = document.createElement("div");

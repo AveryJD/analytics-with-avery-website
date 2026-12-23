@@ -21,10 +21,13 @@
   const situationSelect = form.elements.situation;
   const rateSelect = form.elements.rate;
   const modeInputs = form.querySelectorAll('input[name="mode"]');
-  const groupSizeSelect = form.elements.group_size;
-  const eachGame = () => checked(modeInputs) === "each";   // each game's own value, or the season to date after every game
-  const grouped = () => checked(modeInputs) === "group";   // or one value for each run of games (every 5 games)
-  const groupSize = () => Math.max(2, Math.min(82, Math.round(Number(groupSizeSelect.value)) || 5));
+  // The Data Settings the chart is drawn with: they are read from the panel when the page opens and on Submit Settings, so changes wait
+  let applied = {};
+  const commit = () => {
+    applied = { season: seasonSelect.value, situation: situationSelect.value, rate: rateSelect.value, mode: checked(modeInputs),
+      labels: StatsLabels.choice(form) };
+  };
+  const eachGame = () => applied.mode === "each";   // each game's own value, or the season to date after every game
   const field = id => document.getElementById(id);
   const teamsList = field("trend-teams-list");
   const checked = inputs => [...inputs].find(input => input.checked).value;
@@ -273,14 +276,14 @@
   const RATE_GAMES = { per82: 82, per84: 84 };
   const isCount = def => def.kind === "sum" || def.kind === "diff" || def.kind === "add";   // counts start at zero and can be shown as rates
   const rateApplies = def => isCount(def) && def.digits !== "time";
-  const rateOf = def => (rateApplies(def) ? rateSelect.value : "total");
+  const rateOf = def => (rateApplies(def) ? applied.rate : "total");
   const statDef = () => STATS[kind()].find(s => s.id === statSelect.value) || STATS[kind()][0];
   const cssVar = name => (name.startsWith("--") ? getComputedStyle(document.documentElement).getPropertyValue(name).trim() : name);
   const colorOf = id => (styles[id] || { color: cssVar("--text-muted") }).color;
 
   // Controls
   function fillStats(preferred) {
-    const individualOk = situationSelect.value === "all";
+    const individualOk = applied.situation === "all";
     const list = STATS[kind()].filter(s => individualOk || !s.individual);
     const option = s => `<option value="${s.id}">${s.label}</option>`;
     const groups = [...new Set(list.map(s => s.group).filter(Boolean))];
@@ -292,6 +295,7 @@
   }
 
   function syncControls() {
+    field("trend-labels-field").hidden = kind() === "teams";
     const k = kind();
     const teams = k === "teams";
     // Teams are ticked in a checklist; players and goalies are added by name
@@ -304,7 +308,7 @@
   }
 
   // Teams
-  const groupsOfSeason = () => (config.groups || {})[seasonSelect.value] || { conferences: {}, divisions: {} };
+  const groupsOfSeason = () => (config.groups || {})[applied.season] || { conferences: {}, divisions: {} };
   let teamDefaultsApplied = false;
 
   // Who the chart starts with: the top of the list, which is the points leader (skaters and teams) or the wins leader (goalies)
@@ -381,9 +385,9 @@
 
   // Who is on the chart
   async function loadEntities() {
-    const key = `${kind()}|${seasonSelect.value}`;
+    const key = `${kind()}|${applied.season}`;
     if (key === entityKey) return;
-    const response = await fetch(`/api/game-series/entities?${new URLSearchParams({ kind: kind(), season: seasonSelect.value })}`);
+    const response = await fetch(`/api/game-series/entities?${new URLSearchParams({ kind: kind(), season: applied.season })}`);
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Could not load the list");
     entities = data.entities;
@@ -467,10 +471,10 @@
       blur.appendChild(gaussian);
       defs.appendChild(blur);
       const glow = document.createElementNS(SVG_NS, "line");
-      Object.entries({ x1: 1, y1: 4, x2: 25, y2: 4, stroke: glowOfId(id), "stroke-width": 4.6, "stroke-linecap": "round", opacity: 0.25, filter: `url(#${glowId})` }).forEach(([k, v]) => glow.setAttribute(k, v));
+      Object.entries({ x1: 1, y1: 4, x2: 25, y2: 4, stroke: glowOfId(id), "stroke-width": 5, "stroke-linecap": "round", opacity: 0.45, filter: `url(#${glowId})` }).forEach(([k, v]) => glow.setAttribute(k, v));
       dot.append(defs, glow);
       const sample = document.createElementNS(SVG_NS, "line");
-      Object.entries({ x1: 1, y1: 4, x2: 25, y2: 4, stroke: colorOf(id), "stroke-width": 2.6, "stroke-linecap": "round" }).forEach(([k, v]) => sample.setAttribute(k, v));
+      Object.entries({ x1: 1, y1: 4, x2: 25, y2: 4, stroke: colorOf(id), "stroke-width": 2, "stroke-linecap": "round" }).forEach(([k, v]) => sample.setAttribute(k, v));
       dot.appendChild(sample);
       // The name comes first, then the line with the team's logo on its end, as on the chart
       const team = (entity && entity.team ? String(entity.team) : kind() === "teams" ? String(id) : "").split("/").pop();
@@ -492,8 +496,51 @@
         update(true);
       });
       chip.append(name, dot, logo, remove);
+      chip.dataset.id = id;
+      logo.draggable = false;   // the picture's own drag would take over from moving the pill
+      if (chosen.length > 1) {
+        chip.classList.add("is-movable");
+        chip.title = "Drag to reorder. The first is drawn on top.";
+        chip.addEventListener("pointerdown", event => startDrag(event, chip));
+      }
       return chip;
     }));
+  }
+
+  // Pills are dragged into a new order, which is the order the lines are layered in (the first pill's line on top). Pointer events
+  // are used so it works with a mouse and with a finger; the listeners are on the document, as the pill moves while it is dragged.
+  function startDrag(event, chip) {
+    if (event.button !== 0 || event.target.closest("button")) return;
+    const startX = event.clientX;
+    const startY = event.clientY;
+    let dragging = false;
+    const move = e => {
+      if (e.pointerId !== event.pointerId) return;
+      if (!dragging && Math.hypot(e.clientX - startX, e.clientY - startY) < 5) return;
+      dragging = true;
+      chip.classList.add("is-dragging");
+      const over = document.elementFromPoint(e.clientX, e.clientY)?.closest(".trend-chip");
+      if (!over || over === chip || over.parentNode !== chipsEl) return;
+      const forward = chip.compareDocumentPosition(over) & Node.DOCUMENT_POSITION_FOLLOWING;
+      chipsEl.insertBefore(chip, forward ? over.nextSibling : over);
+    };
+    const end = e => {
+      if (e.pointerId !== event.pointerId) return;
+      document.removeEventListener("pointermove", move);
+      document.removeEventListener("pointerup", end);
+      document.removeEventListener("pointercancel", end);
+      if (!dragging) return;
+      chip.classList.remove("is-dragging");
+      const order = [...chipsEl.children].map(el => el.dataset.id);
+      chosen = order.map(id => chosen.find(other => String(other) === id)).filter(other => other !== undefined);
+      if (kind() === "teams") pickedTeams = chosen.slice();
+      renderChips();
+      draw();
+      writeUrl();
+    };
+    document.addEventListener("pointermove", move);
+    document.addEventListener("pointerup", end);
+    document.addEventListener("pointercancel", end);
   }
 
   // Fetching the rows
@@ -501,7 +548,7 @@
     if (!chosen.length) { series = null; return; }
     if (pending) pending.abort();
     pending = new AbortController();
-    const query = new URLSearchParams({ kind: kind(), season: seasonSelect.value, situation: situationSelect.value, ids: chosen.join(",") });
+    const query = new URLSearchParams({ kind: kind(), season: applied.season, situation: applied.situation, ids: chosen.join(",") });
     const response = await fetch(`/api/game-series?${query}`, { signal: pending.signal });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Request failed");
@@ -529,7 +576,7 @@
     // Each game keeps the team the player was on, so a traded player's line changes colour at the trade (a missed game keeps the team before it)
     const rowTeam = row => (row && index.team !== undefined ? row[index.team] : null);
     let teamNow = rowTeam(entity.rows[0]) || (entity.team || "").split("/")[0];
-    const values = [{ value: isCount(def) && rateOf(def) === "total" && !eachGame() && !grouped() ? 0 : null, played: false, game: 0, opponent: null, date: null, team: teamNow }];
+    const values = [{ value: isCount(def) && rateOf(def) === "total" && !eachGame() ? 0 : null, played: false, game: 0, opponent: null, date: null, team: teamNow }];
     const history = [];   // each game's numbers
     // While the season is in progress the line stops at its team's latest game, though the axis runs to the end of the season
     const through = entity.through ?? totalGames;
@@ -539,17 +586,6 @@
       const numbers = row ? Object.fromEntries(needed.map(f => [f, row[index[f]] ?? null])) : null;
       const usable = numbers && needed.every(f => numbers[f] !== null);
       history.push(usable ? numbers : null);
-      if (grouped()) {
-        // One value per run of games, at the run's last game (the season's last run may be shorter): the stat over just those games
-        const size = groupSize();
-        const last = Math.min(totalGames, through);
-        if (g % size !== 0 && g !== last) { values.push({ value: null, played: false, game: g, opponent: null, date: null }); continue; }
-        const block = history.slice(Math.floor((g - 1) / size) * size, g).filter(Boolean);
-        const sum = Object.fromEntries(needed.map(f => [f, block.reduce((total, n) => total + n[f], 0)]));
-        values.push({ value: block.length ? ratedValue(def, sum, block.length) : null, played: true, edge: true, from: Math.floor((g - 1) / size) * size + 1, team: teamNow,
-                      game: g, opponent: null, date: null });
-        continue;
-      }
       const sofar = eachGame() || def.kind === "level" ? (usable ? [numbers] : (def.kind === "level" ? history.filter(Boolean).slice(-1) : [])) : history.filter(Boolean);
       const total = Object.fromEntries(needed.map(f => [f, sofar.reduce((sum, n) => sum + n[f], 0)]));
       // A count that has not started yet (the player missed the start of the season) stays at its starting zero, so its dashed line runs from game 1
@@ -590,7 +626,7 @@
   // Formatting
   const { formatNumber, formatTime } = StatsFormat;
   function formatValue(def, value) {
-    if (value === null || value === undefined) return "–";
+    if (value === null || value === undefined) return "-";
     if (def.digits === "time") return formatTime(value);
     if (["pct", "share", "ratio", "saves", "pdo", "record_share"].includes(def.kind)) return formatNumber(value, 3);
     if (def.kind === "per60" || rateOf(def) !== "total") return formatNumber(value, 2);
@@ -617,7 +653,17 @@
     return { ticks, low: Math.min(low, ticks[0] ?? low), high: Math.max(high, ticks[ticks.length - 1] ?? high) };
   }
 
+  // The stat menu titles the Y axis, so its stats name the rate they are shown at, as the scatter plot's do
+  function labelStats() {
+    const rate = [...form.elements.rate.options].find(o => o.value === applied.rate);
+    [...statSelect.options].forEach(option => {
+      const def = STATS[kind()].find(s => s.id === option.value);
+      if (def) option.textContent = rateApplies(def) && applied.rate !== "total" ? `${def.label} (${rate.textContent})` : def.label;
+    });
+  }
+
   function draw() {
+    labelStats();
     svg.replaceChildren();
     tip.hidden = true;
     drawn = null;
@@ -629,7 +675,9 @@
       return;
     }
     const def = statDef();
-    const lines = noLines ? [] : series.entities.map(entity => ({ entity, points: lineFor(entity, def) }));
+    // In the order of the pills
+    const place = entity => chosen.findIndex(id => String(id) === String(entity.id));
+    const lines = noLines ? [] : [...series.entities].sort((a, b) => place(a) - place(b)).map(entity => ({ entity, points: lineFor(entity, def) }));
 
     const width = plotEl.clientWidth;
     if (width < 200) return;   // the page is not laid out yet (or the box is hidden), so there is nothing to draw on
@@ -643,7 +691,8 @@
     svg.setAttribute("width", width);
     svg.setAttribute("height", height);
     plotEl.style.height = `${height}px`;
-    const margin = { left: 96, right: 24, top: 16, bottom: 46 };
+    const margin = { left: 88, right: 24, top: 16, bottom: 60 };
+    const titleDistance = 24;   // from the axis numbers to the middle of the axis title
     const all = lines.flatMap(line => line.points.map(p => p.value)).filter(v => v !== null);
     if (!all.length && lines.length) return;
     let low = all.length ? Math.min(...all) : 0;
@@ -680,9 +729,13 @@
       svg.appendChild(node("text", { class: "dash-tick", x: x(g), y: margin.top + plotHeight + 18, "text-anchor": "middle" }, String(g)));
     }
     svg.appendChild(node("rect", { class: "dash-frame", x: margin.left, y: margin.top, width: plotWidth, height: plotHeight }));
-    svg.appendChild(node("text", { class: "trend-axis-title", x: margin.left + plotWidth / 2, y: height - 8, "text-anchor": "middle" }, "Game"));
+    // The title under the axis (the numbers end 21 under it). It is written ten times larger and scaled back down, like the event
+    // map's "Attacking": Save Image's library rounds font sizes down, which would shrink the word
+    const titleAt = `translate(${margin.left + plotWidth / 2} ${margin.top + plotHeight + 21 + titleDistance}) scale(0.1)`;
+    svg.appendChild(node("text", { class: "trend-axis-title", transform: titleAt, "font-size": 140, "text-anchor": "middle", "dominant-baseline": "central" }, "Game"));
     // The stat menu takes the place of the Y axis title, rotated along the axis
-    statSelect.style.left = "24px";
+    const numberWidth = Math.max(0, ...[...svg.querySelectorAll('.dash-tick[text-anchor="end"]')].map(t => t.getComputedTextLength()));
+    statSelect.style.left = `${Math.max(16, margin.left - 8 - numberWidth - titleDistance)}px`;
     statSelect.style.top = `${margin.top + plotHeight / 2}px`;
     statSelect.style.width = `${Math.min(plotHeight, 340)}px`;
 
@@ -690,17 +743,18 @@
     const step = x(1) - x(0);
     const missedDash = `0 ${(step * 0.3).toFixed(2)} ${(step * 0.4).toFixed(2)} ${(step * 0.3).toFixed(2)}`;
     // A line is broken where it has no value (before the first game for a rate or a percentage)
-    lines.forEach(({ entity, points }) => {
+    // Drawn from the last pill to the first, so the first pill's line ends up on top
+    [...lines].reverse().forEach(({ entity, points }) => {
       const color = colorOf(entity.id);
       // The line carries on level through the games the player missed, dashed: each missed game gets a gap, one dash and a gap, centred on the game
       // (where the hover dot sits), and the line is solid up to where the first of them starts. A traded player's line is drawn in each team's colour
       // for the games with that team.
       const half = (x(1) - x(0)) / 2;
-      const strokeW = lines.length > 8 ? 1.6 : 2.4;
+      const strokeW = lines.length > 8 ? 1.2 : 1.8;
       const pieces = new Map();   // team -> { solid, dashed, lastKind, endGame }
       const piecesOf = team => { if (!pieces.has(team)) pieces.set(team, { solid: "", dashed: "", start: "", lastKind: null, endGame: -1 }); return pieces.get(team); };
       let prev = null;
-      (grouped() ? points.filter(p => p.value !== null) : points).filter(p => p.game > 0).forEach(p => {
+      points.filter(p => p.game > 0).forEach(p => {
         if (p.value === null) { prev = null; return; }
         // A player who missed the first game starts with a short dash at the start of the axis, then the usual dash for each missed game
         if (!prev && p.missed && p.game === 1) piecesOf(p.team || "").start += `M${x(1).toFixed(1)} ${y(p.value).toFixed(1)} L${(x(1) + half).toFixed(1)} ${y(p.value).toFixed(1)} `;
@@ -725,13 +779,13 @@
         }
         prev = p;
       });
-      // The glow: the same line a little wider and blurred in the glow colour, under the line (an SVG filter, since CSS filters do not apply to SVG shapes in every browser)
+      // The glow: the same line wider and blurred in the glow colour, under the line (an SVG filter, since CSS filters do not apply to SVG shapes in every browser)
       pieces.forEach((piece, team) => {
         const stroke = team && TEAM_COLORS[team] && kind() !== "teams" ? teamColor(team) : color;
         // The glow follows the dashes too: the dashed stretch has its own dashed glow under it
         [[piece.solid, null], [piece.dashed, missedDash]].forEach(([d, dash]) => {
           if (!d) return;
-          const glow = { class: "trend-glow", d, fill: "none", stroke: glowOfId(entity.id), "stroke-width": strokeW + 2, opacity: 0.25,
+          const glow = { class: "trend-glow", d, fill: "none", stroke: glowOfId(entity.id), "stroke-width": strokeW + 3, opacity: 0.45,
             "stroke-linejoin": "round", "stroke-linecap": dash ? "butt" : "round", filter: "url(#trend-glow)" };
           if (dash) glow["stroke-dasharray"] = dash;
           svg.appendChild(node("path", glow));
@@ -739,28 +793,34 @@
         if (piece.solid) svg.appendChild(node("path", { class: "trend-line", d: piece.solid, fill: "none", stroke, "stroke-width": strokeW, "stroke-linejoin": "round", "stroke-linecap": "round" }));
         if (piece.start) {
           const startDash = `${(step * 0.2).toFixed(2)} ${(step * 0.8).toFixed(2)}`;
-          svg.appendChild(node("path", { class: "trend-glow", d: piece.start, fill: "none", stroke: glowOfId(entity.id), "stroke-width": strokeW + 2, opacity: 0.25, "stroke-dasharray": startDash, "stroke-linecap": "butt", filter: "url(#trend-glow)" }));
+          svg.appendChild(node("path", { class: "trend-glow", d: piece.start, fill: "none", stroke: glowOfId(entity.id), "stroke-width": strokeW + 3, opacity: 0.45, "stroke-dasharray": startDash, "stroke-linecap": "butt", filter: "url(#trend-glow)" }));
           svg.appendChild(node("path", { class: "trend-line trend-line--missed", d: piece.start, fill: "none", stroke, "stroke-width": strokeW, "stroke-dasharray": startDash, "stroke-linecap": "butt" }));
         }
         if (piece.dashed) svg.appendChild(node("path", { class: "trend-line trend-line--missed", d: piece.dashed, fill: "none", stroke, "stroke-width": strokeW, "stroke-dasharray": missedDash, "stroke-linecap": "butt" }));
       });
       const last = [...points].reverse().find(p => p.value !== null);
       if (last) {
-        // The team's logo marks where the line ends (a whole league has too many lines for logos, so those keep a dot)
+        // The team's logo marks where the line ends, smaller the more lines there are (a line with no team keeps a dot)
         const team = (entity.team || "").split("/").pop();
-        if (lines.length <= 16 && team) {
-          const size = lines.length > 8 ? 17 : 22;
+        if (team) {
+          const size = lines.length > 16 ? 15 : lines.length > 8 ? 17 : 22;
           const mode = document.documentElement.classList.contains("dark-mode") ? "dark" : "light";
           svg.appendChild(node("image", { x: x(last.game) - size / 2, y: y(last.value) - size / 2, width: size, height: size, href: `/static/assets/team_logos/${team}_${mode}.svg` }));
         } else {
           svg.appendChild(node("circle", { cx: x(last.game), cy: y(last.value), r: lines.length > 8 ? 2.5 : 4, fill: color }));
+        }
+        if (kind() !== "teams" && lines.length <= 16) {
+          const label = node("text", { class: "trend-end-label", x: x(last.game), y: y(last.value) + 9, "text-anchor": "middle", "dominant-baseline": "central" });
+          label.textContent = StatsLabels.text(applied.labels, [entity.name], [entity.id], numbers);
+          if (label.textContent) svg.appendChild(label);
         }
       }
     });
 
     const guide = node("line", { class: "trend-guide", y1: margin.top, y2: margin.top + plotHeight, visibility: "hidden" });
     svg.appendChild(guide);
-    const dots = lines.map(line => { const dot = node("circle", { r: 3, fill: colorOf(line.entity.id), stroke: "var(--bg-section)", "stroke-width": 1.5, visibility: "hidden" }); svg.appendChild(dot); return dot; });
+    const dots = lines.map(line => node("circle", { r: 3, fill: colorOf(line.entity.id), stroke: "var(--bg-section)", "stroke-width": 1.5, visibility: "hidden" }));
+    [...dots].reverse().forEach(dot => svg.appendChild(dot));   // layered like their lines
     drawn = { lines, def, x, y, margin, plotWidth, plotHeight, guide, dots };
   }
 
@@ -771,19 +831,13 @@
     const px = event.clientX - box.left;
     const { margin, plotWidth, lines, def } = drawn;
     if (px < margin.left - 4 || px > margin.left + plotWidth + 4) { hide(); return; }
-    let game = Math.min(totalGames, Math.max(1, 1 + Math.round(((px - margin.left) / plotWidth) * Math.max(1, totalGames - 1))));
-    // With groups of games the hover snaps to the nearest end of a group
-    if (grouped()) {
-      const ends = lines.flatMap(line => line.points.filter(p => p.value !== null).map(p => p.game));
-      if (ends.length) game = ends.reduce((best, g) => (Math.abs(g - game) < Math.abs(best - game) ? g : best));
-    }
+    const game = Math.min(totalGames, Math.max(1, 1 + Math.round(((px - margin.left) / plotWidth) * Math.max(1, totalGames - 1))));
     drawn.guide.setAttribute("x1", drawn.x(game));
     drawn.guide.setAttribute("x2", drawn.x(game));
     drawn.guide.setAttribute("visibility", "visible");
     tip.innerHTML = "";
     const title = document.createElement("strong");
-    const groupStart = grouped() ? lines.map(line => line.points[game]).find(p => p && p.edge) : null;
-    title.textContent = groupStart && groupStart.from < game ? `Games ${groupStart.from}–${game}` : `Game ${game}`;
+    title.textContent = `Game ${game}`;
     tip.appendChild(title);
     const rows = lines.map((line, i) => {
       const point = line.points[game];
@@ -822,7 +876,7 @@
       const entity = entities.find(e => String(e.id) === String(item.line.entity.id));
       label.append(swatch, document.createTextNode(entity ? entity.name : item.line.entity.id));
       const value = document.createElement("b");
-      value.textContent = item.hasValue ? formatValue(def, item.point.value) : "–";
+      value.textContent = item.hasValue ? formatValue(def, item.point.value) : "-";
       row.append(label, value);
       list.appendChild(row);
     });
@@ -848,12 +902,12 @@
 
   // Putting it together
   function writeUrl() {
-    const shown = new URLSearchParams({ season: seasonSelect.value, stat: statSelect.value });
-    shown.set("situation", situationSelect.value);
-    if (rateApplies(statDef())) shown.set("rate", rateSelect.value);
+    const shown = new URLSearchParams({ season: applied.season, stat: statSelect.value });
+    shown.set("situation", applied.situation);
+    if (rateApplies(statDef())) shown.set("rate", applied.rate);
     if (eachGame()) shown.set("mode", "each");
-    if (grouped()) { shown.set("mode", "group"); shown.set("group_size", groupSize()); }
     if (chosen.length) shown.set("ids", chosen.join(","));
+    if (kind() !== "teams") StatsLabels.save(applied.labels, shown);
     window.history.replaceState(null, "", `${dashboardBase}/${kind()}?${shown}`);
   }
 
@@ -861,18 +915,19 @@
     const def = statDef();
     statusEl.textContent = "";
     field("trend-rate-field").hidden = !rateApplies(def);
-    field("trend-group-size-field").hidden = !grouped();
     noteEl.textContent = "";
   }
 
   // What changed decides what is fetched: who or what season needs the rows, anything else only redraws them
   // The spinner shows from the start (the player list loads first) until the newest update is done
+  let numbers = {};   // jersey numbers by player id, for the labels at the ends of the lines
   let updates = 0;
   async function update(refetch) {
     const mine = ++updates;
     plotEl.classList.add("is-loading");
     try {
       syncControls();
+      if (kind() !== "teams") numbers = await StatsLabels.load(kind());
       await loadEntities();
       if (kind() === "teams") {
         applyPickedTeams();
@@ -899,16 +954,17 @@
   let chosenDefaultsApplied = false;
   const params = new URLSearchParams(window.location.search);
   if (pathKind) setChecked(kindInputs, pathKind);
+  StatsLabels.restore(form, params);
   seasonSelect.value = params.has("season") && [...seasonSelect.options].some(o => o.value === params.get("season")) ? params.get("season") : seasonSelect.options[0].value;
   if (params.has("situation")) situationSelect.value = params.get("situation");
-  if (["each", "group"].includes(params.get("mode"))) setChecked(modeInputs, params.get("mode"));
-  if (params.has("group_size")) groupSizeSelect.value = Math.max(2, Math.min(82, Math.round(Number(params.get("group_size"))) || 5));
+  if (params.get("mode") === "each") setChecked(modeInputs, params.get("mode"));
   if (params.has("rate") && [...rateSelect.options].some(o => o.value === params.get("rate"))) rateSelect.value = params.get("rate");
   if (params.has("ids")) {
     chosen = params.get("ids").split(",").filter(Boolean).slice(0, maxLines());
     chosenDefaultsApplied = true;
     if (kind() === "teams") { pickedTeams = chosen.slice(); teamDefaultsApplied = true; }
   }
+  commit();
   fillStats(params.get("stat"));
 
   // Data Settings (season, situation, rate, values) opens under the buttons; it always starts closed
@@ -939,6 +995,8 @@
 
   let resetOnSubmit = false; // a new season starts the chart over with that season's players
   const settingsSubmit = StatsSubmit.attach(form, document.getElementById("trend-submit-button"), () => {
+    commit();
+    fillStats(statSelect.value);   // the stats on offer follow the situation
     if (resetOnSubmit) { entityKey = ""; styles = {}; resetOnSubmit = false; }
     update(true);
   });
@@ -949,13 +1007,12 @@
       chosen = []; chosenDefaultsApplied = false; styles = {};
       pickedTeams = []; teamDefaultsApplied = false;
       settingsSubmit.clear(); resetOnSubmit = false;
-      fillStats(null); update(true); return;
+      commit(); fillStats(null); update(true); return;
     }
-    // The season and situation wait for the Submit Settings button before the chart reloads
-    if (name === "season") { resetOnSubmit = true; settingsSubmit.mark(); return; }
-    if (name === "situation") { fillStats(statSelect.value); settingsSubmit.mark(); return; }
-    if (name === "rate" || name === "group_size") { settingsSubmit.mark(); return; }   // in Data Settings, so they wait for Submit Settings
-    if (name === "mode") { draw(); describe(); writeUrl(); return; }
+    // Everything in Data Settings waits for the Submit Settings button
+    if (!event.target.closest(".stats-more")) return;
+    if (name === "season") resetOnSubmit = true;
+    settingsSubmit.mark();
   });
   // The stat menu sits on the chart's Y axis, outside the form
   statSelect.addEventListener("change", () => { draw(); describe(); writeUrl(); });

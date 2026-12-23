@@ -11,6 +11,7 @@
   <script>window.MAX_SEASONS = {{ max_seasons|tojson }};</script>
   <script defer src="{{ url_for('static', filename='js/stats_and_dashboards/common.js') }}"></script>
   <script defer src="{{ url_for('static', filename='js/stats_and_dashboards/dashboards/scatter.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='js/stats_and_dashboards/dashboards/save_image.js') }}"></script>
 {% endblock %}
 
 {% block content %}
@@ -87,11 +88,15 @@
             </select>
           </div>{% endif %}
         
-          <div id="dash-aggregate-field" class="stats-aggregate">
-            <span class="stats-filter-label" id="dash-aggregate-label">Aggregate</span>
-            <div class="stats-toggle" role="group" aria-labelledby="dash-aggregate-label">
-              <label class="stats-toggle-option"><input type="checkbox" name="aggregate_seasons" checked><span class="stats-toggle-dot" aria-hidden="true"></span><span>Aggregate Seasons</span></label>
+          {# Aggregate and Show wrap to a new line together, so they stay beside each other #}
+          <div class="stats-filter-pair">
+            <div id="dash-aggregate-field" class="stats-aggregate">
+              <span class="stats-filter-label" id="dash-aggregate-label">Aggregate</span>
+              <div class="stats-toggle" role="group" aria-labelledby="dash-aggregate-label">
+                <label class="stats-toggle-option"><input type="checkbox" name="aggregate_seasons" checked><span class="stats-toggle-dot" aria-hidden="true"></span><span>Aggregate Seasons</span></label>
+              </div>
             </div>
+            {% if kind != 'teams' %}{% with labels_field_id = 'dash-labels-field' %}{% include 'stats_and_dashboards/components/show_labels.html' %}{% endwith %}{% endif %}
           </div>
         </div>
         <div class="stats-filter-row" role="group" aria-label="Minimum">
@@ -127,7 +132,7 @@
       <select id="dash-y" name="y" form="dash-filters" class="dash-axis-select dash-axis-select--y" aria-label="Y axis stat"></select>
       <select id="dash-x" name="x" form="dash-filters" class="dash-axis-select dash-axis-select--x" aria-label="X axis stat"></select>
     </div>
-    <p class="update-note dash-update-note">All data is updated around 3 AM ET every night.</p>
+    {% include 'stats_and_dashboards/components/save_image.html' %}
   </div>
 
   <script type="application/json" id="dash-config">{{ {'scopes': scopes_by_season, 'team_names': team_names, 'stat_type_labels': stat_type_labels} | tojson }}</script>

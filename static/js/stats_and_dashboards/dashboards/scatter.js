@@ -31,8 +31,19 @@
   let points = [];       // the plotted rows: { key, name, team, x, y }
   let pending = null;
   // Changed settings wait for the Submit Settings button before the plot reloads
-  const settingsSubmit = StatsSubmit.attach(form, document.getElementById("dash-submit-button"), () => load());
+  const settingsSubmit = StatsSubmit.attach(form, document.getElementById("dash-submit-button"), () => { commit(); load(); });
   let hovered = null;
+  // The Data Settings the plot is drawn with: they are read from the panel when the page opens and on Submit Settings, so changes wait.
+  // The teams, Aggregate Teams and the line type sit outside that panel and are read straight from the page.
+  const panelSelects = selectFields.filter(name => name !== "team_scope");
+  let applied = {};
+  const commit = () => {
+    applied = { minBy: minBy.value, min: Math.max(Number(minValue.value) || 1, 1), labels: StatsLabels.choice(form) };
+    panelSelects.forEach(name => { applied[name] = form.elements[name].value; });
+    if (form.elements.aggregate_seasons) applied.aggregate_seasons = form.elements.aggregate_seasons.checked;
+  };
+  const selected = name => (name in applied ? applied[name] : form.elements[name].value);
+  const isOn = name => (name in applied ? applied[name] : form.elements[name].checked);
 
   // Filters: team scope, starting values from the URL
   const teamPicker = StatsTeamPicker.create({
@@ -58,6 +69,7 @@
   updateTeamRange();
   teamPicker.setScope(params.get("team_scope") || "all");
   if (params.has("q")) searchInput.value = params.get("q");
+  StatsLabels.restore(form, params);
   // The highlight box suggests the names on the plot (the players on the lines, for lines)
   StatsSuggest.attach(searchInput, () => KIND === "lines" ? points.flatMap(p => p.name.split(" - ")) : points.map(p => p.name));
   let wantedX = params.get("x") || plotEl.dataset.defaultX;
@@ -71,6 +83,13 @@
   };
   moreToggle.addEventListener("click", () => setMore(!form.classList.contains("is-more-open")));
 
+  // For Save Image: the minimum games or ice time the plot was drawn with, for its subtitle (teams have none)
+  window.StatsScatterMinimum = () => {
+    if (KIND === "teams") return "";
+    const unit = applied.minBy === "gp" ? (applied.min === 1 ? "Game" : "Games") : (applied.min === 1 ? "Minute" : "Minutes");
+    return `Minimum ${applied.min.toLocaleString()} ${unit}`;
+  };
+
   // Reset Settings: forget the saved team display and reload with no filters in the address
   document.getElementById("dash-reset-button").addEventListener("click", () => {
     try { window.localStorage.removeItem("statsTeamDisplay"); } catch (error) { /* blocked storage */ }
@@ -83,17 +102,19 @@
     toggle.setAttribute("aria-expanded", String(open));
   });
 
-  const minimum = () => Math.max(Number(minValue.value) || 1, 1);
 
   function currentQuery(statType, rate) {
     const query = new URLSearchParams();
-    selectFields.forEach(name => query.set(name, form.elements[name].value));
+    selectFields.forEach(name => query.set(name, selected(name)));
     if (rate) query.set("rate", rate);
     query.set("stat_type", statType);
-    query.set("min_gp", minBy.value === "gp" ? minimum() : 1);
-    query.set("min_toi", minBy.value === "toi" ? minimum() : 1);
-    checkFields.forEach(name => query.set(name, form.elements[name].checked ? "1" : "0"));
-    if (lineType) query.set("line_type", lineType.value);
+    query.set("min_gp", applied.minBy === "gp" ? applied.min : 1);
+    query.set("min_toi", applied.minBy === "toi" ? applied.min : 1);
+    checkFields.forEach(name => query.set(name, isOn(name) ? "1" : "0"));
+    if (lineType) {
+      query.set("line_type", lineType.value);
+      if (form.elements.situation) query.set("situation", LINE_SITUATIONS[lineType.value] || "5v5");
+    }
     return query;
   }
 
@@ -107,8 +128,8 @@
     const name = column.name || column.title;
     const rateSelect = form.elements.rate;
     const follows = (column.kind === "count" && column.field !== "gp" && column.field !== "gs") || column.kind === "time";
-    if (!rateSelect || rateSelect.value === "total" || !follows || option.type === "record") return name;   // a record is always totals
-    return `${name} (${column.kind === "time" ? "Per Game" : rateSelect.selectedOptions[0].textContent})`;
+    if (!rateSelect || (applied.rate || "total") === "total" || !follows || option.type === "record") return name;   // a record is always totals
+    return `${name} (${column.kind === "time" ? "Per Game" : [...rateSelect.options].find(o => o.value === applied.rate).textContent})`;
   }
 
   // Fetch every stat type needed, then the stat choices
@@ -177,13 +198,17 @@
       const toi = base.toi === undefined ? null : base.toi;
       const first = xRow.first_season || xRow.season;
       const last = xRow.last_season || xRow.season;
-      points.push({ key, name: rowName(xRow), team: teamOf(xRow), teams: xRow.team, x, y, gp: base.gp, toi,
+      const ids = KIND === "lines" ? xRow.player_ids || [] : [xRow.player_id];
+      points.push({ key, ids, name: rowName(xRow), team: teamOf(xRow), teams: xRow.team, x, y, gp: base.gp, toi,
                     seasons: first ? (first === last ? first : `${first} to ${last}`) : null });
     });
   }
 
+  let numbers = {};   // jersey numbers by player id, for the labels
+
   // Drawing: an SVG for the axes and one positioned logo per point
-  const MARGIN = { left: 88, right: 28, top: 20, bottom: 74 };
+  const MARGIN = { left: 80, right: 28, top: 20, bottom: 66 };
+  const TITLE_DISTANCE = 24;   // from the axis numbers to the middle of the axis title
   const svg = document.createElementNS(SVG_NS, "svg");
   svg.setAttribute("class", "dash-axes-svg");
   const layer = document.createElement("div");
@@ -222,33 +247,35 @@
   let geometry = null;
 
   let loadedOnce = false; // the first load has finished (until then an empty plot just means the data is still coming)
-  function draw() {
-    const width = plotEl.clientWidth;
-    const height = Math.max(420, Math.min(720, Math.round(window.innerHeight * 0.72)));
-    plotEl.style.height = `${height}px`;
-    svg.setAttribute("width", width);
-    svg.setAttribute("height", height);
-    svg.innerHTML = "";
-    layer.innerHTML = "";
-    hideTip();
-    empty.hidden = true;
+  // Draws into the plot on the page, or into Save Image's hidden copy of it at the size that asks for
+  function draw(view) {
+    const live = !view;
+    const { root, svg: axes, layer: marks, x: xMenu, y: yMenu, width, height } = view || { root: plotEl, svg, layer, x: xSelect, y: ySelect,
+      width: plotEl.clientWidth, height: Math.max(420, Math.min(720, Math.round(window.innerHeight * 0.72))) };
+    root.style.height = `${height}px`;
+    const margin = live ? MARGIN : SAVED_MARGIN;
+    axes.setAttribute("width", width);
+    axes.setAttribute("height", height);
+    axes.innerHTML = "";
+    marks.innerHTML = "";
+    if (live) { hideTip(); empty.hidden = true; }
     if (!points.length) return;
 
     const xo = optionFor(xSelect.value);
     const yo = optionFor(ySelect.value);
     const xd = domainOf(points.map(p => p.x));
     const yd = domainOf(points.map(p => p.y));
-    const plotWidth = width - MARGIN.left - MARGIN.right;
-    const plotHeight = height - MARGIN.top - MARGIN.bottom;
-    const sx = v => MARGIN.left + ((v - xd.low) / (xd.high - xd.low)) * plotWidth;
-    const sy = v => MARGIN.top + (1 - (v - yd.low) / (yd.high - yd.low)) * plotHeight;
-    geometry = { sx, sy };
+    const plotWidth = width - margin.left - margin.right;
+    const plotHeight = height - margin.top - margin.bottom;
+    const sx = v => margin.left + ((v - xd.low) / (xd.high - xd.low)) * plotWidth;
+    const sy = v => margin.top + (1 - (v - yd.low) / (yd.high - yd.low)) * plotHeight;
+    if (live) geometry = { sx, sy };
 
     const make = (name, attrs, text) => {
       const el = document.createElementNS(SVG_NS, name);
       Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
       if (text !== undefined) el.textContent = text;
-      svg.appendChild(el);
+      axes.appendChild(el);
       return el;
     };
     const tickText = (option, value) => {
@@ -258,24 +285,26 @@
     };
 
     xd.ticks.forEach(t => {
-      make("line", { class: "dash-grid", x1: sx(t), x2: sx(t), y1: MARGIN.top, y2: MARGIN.top + plotHeight });
-      make("text", { class: "dash-tick", x: sx(t), y: MARGIN.top + plotHeight + 18, "text-anchor": "middle" }, tickText(xo, t));
+      make("line", { class: "dash-grid", x1: sx(t), x2: sx(t), y1: margin.top, y2: margin.top + plotHeight });
+      make("text", { class: "dash-tick", x: sx(t), y: margin.top + plotHeight + 18, "text-anchor": "middle" }, tickText(xo, t));
     });
     yd.ticks.forEach(t => {
-      make("line", { class: "dash-grid", x1: MARGIN.left, x2: MARGIN.left + plotWidth, y1: sy(t), y2: sy(t) });
-      make("text", { class: "dash-tick", x: MARGIN.left - 8, y: sy(t) + 4, "text-anchor": "end" }, tickText(yo, t));
+      make("line", { class: "dash-grid", x1: margin.left, x2: margin.left + plotWidth, y1: sy(t), y2: sy(t) });
+      make("text", { class: "dash-tick", x: margin.left - 8, y: sy(t) + 4, "text-anchor": "end" }, tickText(yo, t));
     });
-    make("rect", { class: "dash-frame", x: MARGIN.left, y: MARGIN.top, width: plotWidth, height: plotHeight });
+    make("rect", { class: "dash-frame", x: margin.left, y: margin.top, width: plotWidth, height: plotHeight });
     // The stat menus take the place of the axis titles: one centered under the plot, one rotated along its left side
-    xSelect.style.left = `${MARGIN.left + plotWidth / 2}px`;
-    xSelect.style.top = `${height - 40}px`;
-    xSelect.style.width = `${Math.min(plotWidth, 320)}px`;
-    ySelect.style.left = "22px";
-    ySelect.style.top = `${MARGIN.top + plotHeight / 2}px`;
-    ySelect.style.width = `${Math.min(plotHeight, 320)}px`;
+    // Each title's middle is the same distance from its own axis numbers (the numbers beside the Y axis vary in width)
+    const numberWidth = Math.max(0, ...[...axes.querySelectorAll('.dash-tick[text-anchor="end"]')].map(t => t.getComputedTextLength()));
+    xMenu.style.left = `${margin.left + plotWidth / 2}px`;
+    xMenu.style.width = `${Math.min(plotWidth, 320)}px`;
+    xMenu.style.top = `${margin.top + plotHeight + 21 + TITLE_DISTANCE - xMenu.offsetHeight / 2}px`;   // the numbers end 21 under the axis
+    yMenu.style.left = `${Math.max(16, margin.left - 8 - numberWidth - TITLE_DISTANCE)}px`;
+    yMenu.style.top = `${margin.top + plotHeight / 2}px`;
+    yMenu.style.width = `${Math.min(plotHeight, 320)}px`;
 
     const size = logoSize(points.length);
-    layer.style.setProperty("--dash-logo", `${size}px`);
+    marks.style.setProperty("--dash-logo", `${size}px`);
     const frag = document.createDocumentFragment();
     points.forEach((p, index) => {
       const img = document.createElement("img");
@@ -296,17 +325,37 @@
         img.replaceWith(label);
       };
       frag.appendChild(img);
+      const text = KIND === "teams" ? "" : StatsLabels.text(applied.labels, KIND === "lines" ? p.name.split(" - ") : [p.name], p.ids, numbers);
+      if (text) {
+        const label = document.createElement("span");
+        label.className = "dash-label";
+        label.textContent = text;
+        label.dataset.index = index;
+        // Across the lower half of the logo, so the team can still be told from the top half
+        label.style.transform = `translate(${sx(p.x)}px, ${sy(p.y) + size * 0.32}px) translate(-50%, -50%)`;
+        frag.appendChild(label);
+      }
     });
-    layer.appendChild(frag);
-    applyHighlight();
+    marks.appendChild(frag);
+    applyHighlight(marks);
   }
+
+  // For Save Image: the same chart on its copy, with the plot itself square and the same size on every screen
+  const SAVED_SIDE = 800;
+  const SAVED_MARGIN = { left: 104, right: 28, top: 20, bottom: 72 };   // more room, for the picture's bigger axis numbers
+  window.StatsScatterSquare = copy => {
+    const width = SAVED_SIDE + SAVED_MARGIN.left + SAVED_MARGIN.right;
+    copy.style.width = `${width}px`;
+    draw({ root: copy, svg: copy.querySelector(".dash-axes-svg"), layer: copy.querySelector(".dash-points"),
+      x: copy.querySelector(".dash-axis-select--x"), y: copy.querySelector(".dash-axis-select--y"), width, height: SAVED_SIDE + SAVED_MARGIN.top + SAVED_MARGIN.bottom });
+  };
 
   // Name search: highlights the matching logos and fades the rest (ignoring case and accents)
 
-  function applyHighlight() {
+  function applyHighlight(marks = layer) {
     const needle = normalize(searchInput.value.trim());
-    layer.classList.toggle("has-search", Boolean(needle));
-    layer.querySelectorAll(".dash-point").forEach(el => {
+    marks.classList.toggle("has-search", Boolean(needle));
+    marks.querySelectorAll(".dash-point, .dash-label").forEach(el => {
       const hit = Boolean(needle) && normalize(points[Number(el.dataset.index)].name).includes(needle);
       el.classList.toggle("is-match", hit);
     });
@@ -410,12 +459,13 @@
   // Loading
   function writeUrl() {
     const shown = new URLSearchParams();
-    selectFields.forEach(name => shown.set(name, form.elements[name].value));
-    checkFields.forEach(name => shown.set(name, form.elements[name].checked ? "1" : "0"));
-    shown.set("min_by", minBy.value);
-    shown.set("min", minimum());
+    selectFields.forEach(name => shown.set(name, selected(name)));
+    checkFields.forEach(name => shown.set(name, isOn(name) ? "1" : "0"));
+    shown.set("min_by", applied.minBy);
+    shown.set("min", applied.min);
     if (lineType) shown.set("line_type", lineType.value);
     if (searchInput.value.trim()) shown.set("q", searchInput.value.trim());
+    StatsLabels.save(applied.labels, shown);
     shown.set("x", xSelect.value);
     shown.set("y", ySelect.value);
     window.history.replaceState(null, "", `${window.location.pathname}?${shown}`);
@@ -428,8 +478,7 @@
 
   let loading = false; // whether the newest request is still loading
   async function load() {
-    settingsSubmit.clear();
-    if (lineType && form.elements.situation) form.elements.situation.value = LINE_SITUATIONS[lineType.value] || "5v5";
+    if (lineType && form.elements.situation) form.elements.situation.value = applied.situation = LINE_SITUATIONS[lineType.value] || "5v5";
     if (pending) pending.abort();
     const request = new AbortController();
     pending = request;
@@ -438,9 +487,10 @@
     plotEl.classList.add("is-loading");
     try {
       // The stat types the chosen axes need (all of them the first time, so the choices can be listed)
+      if (KIND !== "teams") numbers = await StatsLabels.load(KIND);
       const loaded = await Promise.all(STAT_TYPES.map(async type => [type, await fetchType(type, pending.signal)]));
       payloads = Object.fromEntries(loaded);
-      const rate = form.elements.rate ? form.elements.rate.value : "total";
+      const rate = applied.rate || "total";
       const totals = rate === "total" ? payloads.individual : await fetchType("individual", pending.signal, "total");
       baseRows = totals.rows;
       wantedX = xSelect.value && optionFor(xSelect.value) ? xSelect.value : wantedX;
@@ -487,5 +537,6 @@
     if (event.target === minValue) settingsSubmit.mark();
   });
 
+  commit();
   load();
 })();

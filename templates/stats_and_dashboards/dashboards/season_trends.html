@@ -10,6 +10,7 @@
 {% block extra_head %}
   <script defer src="{{ url_for('static', filename='js/stats_and_dashboards/common.js') }}"></script>
   <script defer src="{{ url_for('static', filename='js/stats_and_dashboards/dashboards/season_trends.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='js/stats_and_dashboards/dashboards/save_image.js') }}"></script>
 {% endblock %}
 
 {% block content %}
@@ -53,7 +54,6 @@
             <button type="button" class="stats-more-toggle" id="trend-more-toggle" aria-expanded="false" aria-controls="trend-more-filters">Data Settings</button>
             <button type="button" class="stats-reset-button" id="trend-reset-button">Reset Settings</button>
           </div>
-          <div class="trend-chips" id="trend-chips" aria-label="Who the chart follows"></div>
         </div>
         <p class="stats-status" id="trend-status" role="status" aria-live="polite"></p>
 
@@ -83,12 +83,9 @@
             </select>
           </div>
 
-          {{ stats_toggle('mode', 'Values', [('running', 'Season to Date'), ('each', 'Each Game'), ('group', 'Group of Games')], 'running', field_id='trend-mode-field') }}
+          {{ stats_toggle('mode', 'Values', [('running', 'Season to Date'), ('each', 'Each Game')], 'running', field_id='trend-mode-field') }}
 
-          <div id="trend-group-size-field" hidden>
-            <label for="trend-group-size">Games per Group</label>
-            <input type="number" id="trend-group-size" name="group_size" min="2" max="82" step="1" value="5" inputmode="numeric">
-          </div>
+          {% with labels_field_id = 'trend-labels-field' %}{% include 'stats_and_dashboards/components/show_labels.html' %}{% endwith %}
         </div>
           <div class="stats-submit-row"><button type="button" class="stats-submit-button" id="trend-submit-button" aria-disabled="true">Submit Settings</button></div>
         </div>
@@ -96,6 +93,7 @@
 
     </form>
 
+    <div class="trend-chips" id="trend-chips" aria-label="Who the chart follows"></div>
     <div class="trend-plot" id="trend-plot">
       <select id="trend-stat" name="stat" form="trend-filters" class="dash-axis-select dash-axis-select--y" aria-label="Stat to chart"></select>
       <svg class="trend-svg" id="trend-svg" role="img" aria-label="Line chart of the chosen stat through the season"></svg>
@@ -103,7 +101,7 @@
       <p class="dash-empty" id="trend-empty" hidden></p>
     </div>
     <p class="dash-hint" id="trend-note"></p>
-    <p class="update-note dash-update-note">All data is updated around 3 AM ET every night.</p>
+    {% include 'stats_and_dashboards/components/save_image.html' %}
   </div>
 
   <script type="application/json" id="trend-config">{{ {'team_names': team_names, 'groups': team_groups, 'colors': team_colors} | tojson }}</script>

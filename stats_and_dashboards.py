@@ -594,6 +594,15 @@ def get_bios(kind):
     return read_bios(kind)
 
 
+@bp.route('/api/jersey-numbers/<string:kind>')
+def api_jersey_numbers(kind):
+    """Each player's jersey number (their latest one), for the labels on the charts."""
+    if kind not in ('skaters', 'goalies'):
+        return jsonify({'error': 'Unknown kind of player.'}), 404
+    numbers = get_bios(kind).reset_index()[['player_id', 'sweater_number']].dropna()
+    return jsonify({str(int(player)): int(number) for player, number in zip(numbers['player_id'], numbers['sweater_number'])})
+
+
 def bio_countries(kind):
     """The birth countries in a kind of player's bios as (name, code) pairs, sorted by name, for the Birth Country filter."""
     codes = get_bios(kind)['birth_country'].dropna().unique()

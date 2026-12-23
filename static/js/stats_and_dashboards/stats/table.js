@@ -265,9 +265,9 @@
   const isMetric = () => units && units.value === "metric";
 
   function formatBioCell(column, value, data) {
-    if (value === null || value === undefined || value === "") return "–";
-    if (column.field === "height_in") return isMetric() ? (data.height_cm === null ? "–" : `${data.height_cm} cm`) : feetAndInches(value);
-    if (column.field === "weight_lb") return isMetric() ? (data.weight_kg === null ? "–" : `${data.weight_kg} kg`) : `${value} lb`;
+    if (value === null || value === undefined || value === "") return "-";
+    if (column.field === "height_in") return isMetric() ? (data.height_cm === null ? "-" : `${data.height_cm} cm`) : feetAndInches(value);
+    if (column.field === "weight_lb") return isMetric() ? (data.weight_kg === null ? "-" : `${data.weight_kg} kg`) : `${value} lb`;
     if (column.field === "draft_year" || column.field === "age") return String(value); // years, so no thousands separator
     if (column.kind === "number") return Number.isInteger(value) ? value.toLocaleString() : formatNumber(value, 2);
     return value;
@@ -279,14 +279,14 @@
       definition.minWidth = 80;
       definition.hozAlign = "center";
       definition.sorter = "string";
-      definition.formatter = cell => cell.getValue() ? StatsTeams.logos(cell.getValue(), config.team_names, true, true) : "–";
+      definition.formatter = cell => cell.getValue() ? StatsTeams.logos(cell.getValue(), config.team_names, true, true) : "-";
       return definition;
     }
     if (column.kind === "award") { // how many times the player won the award, a dash for none
       definition.hozAlign = "right";
       definition.sorter = "number";
       definition.headerSortStartingDir = "desc";
-      definition.formatter = cell => cell.getValue() || "–";
+      definition.formatter = cell => cell.getValue() || "-";
       return definition;
     }
     if (column.kind === "number" || column.kind === "date") {
