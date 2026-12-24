@@ -254,23 +254,16 @@
       top += image.height + gap;
     }
 
-    // The site's name in the bottom left corner; where the picture came from and the day it was made in the bottom right
+    // Where the picture came from and the day it was made, centred along the bottom
     const date = new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
-    context.textAlign = "right";
     context.textBaseline = "bottom";
-    context.globalAlpha = 0.7;
     context.font = `${12 * scale}px ${style.fontFamily}`;
     const made = `Image created on analyticswithavery.com on ${date}`;
-    const name = "Analytics With Avery";
-    // A phone's picture is narrow, so the text is made small enough for the two to keep apart
-    const room = canvas.width - 2 * PADDING * scale - 16 * scale;
-    const fit = Math.min(1, room / (context.measureText(made).width + context.measureText(name).width));
+    // A phone's picture is narrow, so the text is made small enough to fit
+    const fit = Math.min(1, (canvas.width - 2 * PADDING * scale) / context.measureText(made).width);
     context.font = `${12 * scale * fit}px ${style.fontFamily}`;
-    const bottom = canvas.height - PADDING * scale * 0.6;
-    context.fillText(made, canvas.width - PADDING * scale, bottom);
-    context.textAlign = "left";
-    context.fillText(name, PADDING * scale, bottom);
-    context.globalAlpha = 1;
+    context.textAlign = "center";
+    context.fillText(made, canvas.width / 2, canvas.height - PADDING * scale * 0.6);
 
     const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
     return new File([blob], `nhl-${page.file}.png`, { type: "image/png" });
